@@ -3,6 +3,7 @@ import { getCinemas } from '@/entities/cinema';
 import { DISTRIBUTORS } from '@/entities/distributor';
 import { getCatalogMovies } from '@/entities/movie';
 import { grozzeNews } from '@/entities/news';
+import { NEWS_ENABLED } from '@/shared/lib/features';
 import type { GrozzeNewsSummary } from '@/shared/api';
 import { absoluteUrl } from '@/shared/lib/seo';
 
@@ -22,7 +23,6 @@ const STATIC_PAGES: [
   ['/filmes', 'daily', 0.9],
   ['/cinemas', 'weekly', 0.8],
   ['/em-breve', 'daily', 0.8],
-  ['/noticias', 'daily', 0.7],
   ['/sobre', 'yearly', 0.3],
   ['/faq', 'yearly', 0.3],
   ['/contato', 'yearly', 0.3],
@@ -30,10 +30,12 @@ const STATIC_PAGES: [
   ['/privacidade', 'yearly', 0.2],
   ['/termos', 'yearly', 0.2],
 ];
+if (NEWS_ENABLED) STATIC_PAGES.splice(4, 0, ['/noticias', 'daily', 0.7]);
 
 /** Every published article, page by page (none if the API is down). */
 async function allNews(): Promise<GrozzeNewsSummary[]> {
   const items: GrozzeNewsSummary[] = [];
+  if (!NEWS_ENABLED) return items;
   try {
     for (let page = 1; page <= NEWS_MAX_PAGES; page++) {
       const result = await grozzeNews.list(page, NEWS_PAGE_SIZE);

@@ -1,7 +1,9 @@
+import { NEWS_ENABLED } from '@/shared/lib/features';
+
 export const NAV: [string, string][] = [
   ['inicio', 'Início'],
   ['filmes', 'Filmes'],
   ['cinemas', 'Cinemas'],
   ['em-breve', 'Em breve'],
-  ['noticias', 'Notícias'],
+  ...(NEWS_ENABLED ? [['noticias', 'Notícias'] as [string, string]] : []),
 ];

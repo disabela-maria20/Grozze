@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { NEWS_ENABLED } from '@/shared/lib/features';
 import { CatalogGate } from '@/entities/catalog';
 import { ClientOnly, JsonLd } from '@/shared/ui';
 import { ArticleApp } from '@/features/news';
@@ -20,6 +22,7 @@ export async function generateMetadata({
 }: {
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
+  if (!NEWS_ENABLED) return {};
   const { id } = await params;
   return newsPageMetadata(await getNewsForSeo(id), id);
 }
@@ -30,6 +33,7 @@ export default async function Page({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  if (!NEWS_ENABLED) notFound();
   const { id } = await params;
   const article = await getNewsForSeo(id);
   return (

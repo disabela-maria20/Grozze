@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAppStore } from '@/shared/store';
 import { scopeFromPath } from '@/shared/lib/route';
+import { NEWS_ENABLED } from '@/shared/lib/features';
 import { DISTRIBUTORS } from '@/entities/distributor';
 import Image from 'next/image';
 
@@ -20,7 +21,7 @@ const GROUPS: FooterGroup[] = [
       ['filmes', 'Filmes'],
       ['cinemas', 'Cinemas'],
       ['em-breve', 'Em breve'],
-      ['noticias', 'Notícias'],
+      ...(NEWS_ENABLED ? [['noticias', 'Notícias'] as FooterLink] : []),
     ],
   ],
   [

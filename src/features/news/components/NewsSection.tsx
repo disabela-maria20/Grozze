@@ -1,6 +1,7 @@
 'use client';
 
 import type { GrozzeNewsSummary } from '@/shared/api';
+import { NEWS_ENABLED } from '@/shared/lib/features';
 import { NewsCard } from './NewsCard';
 
 export function NewsSection({
@@ -12,7 +13,7 @@ export function NewsSection({
   title: string;
   scope?: string | null;
 }) {
-  if (!items.length) return null;
+  if (!NEWS_ENABLED || !items.length) return null;
   return (
     <section className="py-8 max-sm:py-6">
       <div className="w-[min(1220px,calc(100%-56px))] max-sm:w-[calc(100%-32px)] mx-auto">
