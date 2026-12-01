@@ -118,11 +118,11 @@ export function toMovie(m: ApiMovie): Movie {
 
 /** `GET /api/movies` — movies with upcoming sessions. */
 export async function getMovies(): Promise<Movie[]> {
-  const res = await catalogGet<ApiMoviesResponse>('/api/movies');
+  const res = await catalogGet<ApiMoviesResponse>('/movies');
   return (res?.movies || []).map(toMovie);
 }
 
-/** A coming-soon entry in the `/api/movies` shape, so `toMovie` maps it. */
+/** A coming-soon entry in the `/movies` shape, so `toMovie` maps it. */
 const fromComingSoon = (m: ApiComingSoonMovie): ApiMovie => ({
   id: m.ID,
   title: String(m.TITULO || ''),
@@ -145,13 +145,11 @@ const fromComingSoon = (m: ApiComingSoonMovie): ApiMovie => ({
 /**
  * `GET /api/movies/coming-soon` — the releases the coming-soon page lists,
  * sessions or not. `null` when the route fails: the page then falls back
- * to the upcoming movies `/api/movies` has.
+ * to the upcoming movies `/movies` has.
  */
 export async function getComingSoonMovies(): Promise<Movie[] | null> {
   try {
-    const res = await catalogGet<ApiComingSoonResponse>(
-      '/api/movies/coming-soon'
-    );
+    const res = await catalogGet<ApiComingSoonResponse>('/movies/coming-soon');
     if (!res || !Array.isArray(res.movies)) return null;
     return res.movies
       .filter((m) => m.ID && m.TITULO)
@@ -271,7 +269,7 @@ export async function getCinemaShowtimes(id: string): Promise<{
   rows: Showtime[];
 }> {
   if (!/^\d+$/.test(id)) return { cinema: null, movies: [], rows: [] };
-  const res = await catalogGet<ApiCinemaResponse>(`/api/cinemas/${id}`);
+  const res = await catalogGet<ApiCinemaResponse>(`/cinemas/${id}`);
   if (!res?.cinema) return { cinema: null, movies: [], rows: [] };
   const theater = String(res.cinema.id);
   const movies = new Map<string, Movie>();
@@ -299,8 +297,8 @@ export async function getMovieShowtimes(
 ): Promise<{ rows: Showtime[]; cinemas: Cinema[] }> {
   if (!/^\d+$/.test(id)) return { rows: [], cinemas: [] };
   const path = only
-    ? `/api/movies/showtimes/${id}/date/${only.date}/cinema/${only.cinemaId}`
-    : `/api/movies/showtimes/${id}`;
+    ? `/movies/showtimes/${id}/date/${only.date}/cinema/${only.cinemaId}`
+    : `/movies/showtimes/${id}`;
   const res = await catalogGet<ApiShowtimesResponse>(path);
   return res ? toShowtimes(res) : { rows: [], cinemas: [] };
 }

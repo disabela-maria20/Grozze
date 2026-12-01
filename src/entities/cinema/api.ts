@@ -38,12 +38,12 @@ export function toCinema(c: ApiCinema): Cinema {
 /** `GET /api/cinemas/{id}` — `null` when the cinema is unknown or inactive. */
 export async function getCinema(id: string): Promise<Cinema | null> {
   if (!/^\d+$/.test(id)) return null;
-  const res = await catalogGet<ApiCinemaResponse>(`/api/cinemas/${id}`);
+  const res = await catalogGet<ApiCinemaResponse>(`/cinemas/${id}`);
   return res?.cinema ? toCinema(res.cinema) : null;
 }
 
 /** `GET /api/cinemas` — active cinemas. */
 export async function getCinemas(): Promise<Cinema[]> {
-  const res = await catalogGet<ApiCinemasResponse>('/api/cinemas');
+  const res = await catalogGet<ApiCinemasResponse>('/cinemas');
   return (res?.cinemas || []).map(toCinema);
 }

@@ -498,8 +498,9 @@ function DataTab() {
           </strong>
         </p>
         <p className="text-muted text-sm">
-          Filmes, cinemas e sessões vêm da API {CATALOG_API_URL} (cache de cinco
-          minutos). As sessões são carregadas por filme.
+          Filmes, cinemas e sessões vêm do catálogo pela API da Grozze{' '}
+          {`(${CATALOG_API_URL})`}, com cache de 24 horas para filmes e cinemas
+          e de 1 hora para sessões. As sessões são carregadas por filme.
         </p>
         <p className="text-xs text-faint mt-2.5">
           Os overrides ficam salvos na API da Grozze (as imagens enviadas, no

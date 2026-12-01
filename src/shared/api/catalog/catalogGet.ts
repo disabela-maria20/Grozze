@@ -1,3 +1,4 @@
+import { GROZZE_API_KEY } from '../grozze/config';
 import { CATALOG_API_URL, CATALOG_CACHE_SECONDS } from './config';
 
 export class CatalogApiError extends Error {
@@ -19,7 +20,7 @@ export async function catalogGet<T>(path: string): Promise<T | null> {
   let res: Response;
   try {
     res = await fetch(CATALOG_API_URL + path, {
-      headers: { Accept: 'application/json' },
+      headers: { Accept: 'application/json', 'x-api-key': GROZZE_API_KEY },
       next: { revalidate: CATALOG_CACHE_SECONDS },
     });
   } catch {
