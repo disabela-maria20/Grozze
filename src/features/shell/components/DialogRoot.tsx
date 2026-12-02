@@ -118,6 +118,7 @@ export function DialogRoot() {
       wide={shown.id === 'now'}
       video={shown.id === 'trailer'}
       menu={shown.id === 'menu'}
+      pinnedFooter={shown.id === 'session'}
       closing={closing}
     >
       {CATALOG_FREE.has(shown.id) ? (

@@ -47,7 +47,8 @@ export function BottomNav() {
         className="flex flex-col items-center gap-0.5 flex-1 text-[#aab6ab] text-[10px] min-h-11 justify-center aria-[current=page]:text-lime"
       >
         <Icon name="ticket" className="w-[25px] h-[25px]" />
-        <span>Sessões</span>
+        {/* It opens the movie list, so it's named after it */}
+        <span>Filmes</span>
       </Link>
       <button
         type="button"

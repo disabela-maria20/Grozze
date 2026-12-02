@@ -10,15 +10,20 @@ import {
 } from '@/entities/movie';
 import { dateLabel } from '@/shared/lib/date';
 import { normalize } from '@/shared/lib/text';
-import { sortedCinemas } from '@/entities/cinema';
+import { inLocation, sortedCinemas, type Cinema } from '@/entities/cinema';
 import { useAppStore, useIsSaved } from '@/shared/store';
 import { Icon } from '@/shared/ui';
 
 const MAX_MOVIE_RESULTS = 7;
 const MAX_CINEMA_RESULTS = 4;
 
+/** "Pinheiros, São Paulo" — tells apart cinemas of the same name. */
+const cinemaPlace = (c: Cinema) =>
+  [c.neighborhood, c.city].filter(Boolean).join(', ');
+
 /**
- * Catalog search over movies (title + genre) and cinemas (name + address).
+ * Catalog search over movies (title + genre) and cinemas (name, address,
+ * neighborhood and city; the user's city first).
  * Inside a distributor hub (`scope`) only that distributor's movies are
  * searched and cinemas are left out.
  */
@@ -26,6 +31,7 @@ export function SearchDialog({ scope }: { scope?: string | null }) {
   const [query, setQuery] = useState('');
   const content = useAppStore((s) => s.content);
   const cinemaSaved = useIsSaved('cinema');
+  const location = useAppStore((s) => s.location);
 
   const { movies, cinemas } = useMemo(() => {
     const normalizedQuery = normalize(query);
@@ -38,15 +44,25 @@ export function SearchDialog({ scope }: { scope?: string | null }) {
       .slice(0, MAX_MOVIE_RESULTS);
     const matchingCinemas = scope
       ? []
-      : sortedCinemas(cinemaSaved)
+      : sortedCinemas(cinemaSaved, location.coords)
           .filter((cinema) =>
-            normalize(cinema.name + ' ' + cinema.address).includes(
-              normalizedQuery
-            )
+            normalize(
+              [
+                cinema.name,
+                cinema.address,
+                cinema.neighborhood,
+                cinema.city,
+              ].join(' ')
+            ).includes(normalizedQuery)
+          )
+          // Stable sort: the user's city first, the rest in the same order
+          .sort(
+            (a, b) =>
+              Number(inLocation(b, location)) - Number(inLocation(a, location))
           )
           .slice(0, MAX_CINEMA_RESULTS);
     return { movies: matchingMovies, cinemas: matchingCinemas };
-  }, [query, scope, content, cinemaSaved]);
+  }, [query, scope, content, cinemaSaved, location]);
 
   const hasResults = movies.length || cinemas.length;
 
@@ -72,9 +88,11 @@ export function SearchDialog({ scope }: { scope?: string | null }) {
         {!hasResults && (
           <p className="text-muted">Nenhum resultado encontrado.</p>
         )}
+        {movies.length > 0 && <ResultGroup>Filmes</ResultGroup>}
         {movies.map((movie) => (
           <MovieResult key={movie.id} movie={movie} scope={scope} />
         ))}
+        {cinemas.length > 0 && <ResultGroup>Cinemas</ResultGroup>}
         {cinemas.map((cinema) => (
           <Link
             key={cinema.id}
@@ -82,11 +100,21 @@ export function SearchDialog({ scope }: { scope?: string | null }) {
             href={`/cinema/${cinema.id}`}
           >
             <strong className="block">{cinema.name}</strong>
-            <small className="text-muted text-xs mt-1.5 block">Cinema</small>
+            <small className="text-muted text-xs mt-1.5 block">
+              {['Cinema', cinemaPlace(cinema)].filter(Boolean).join(' · ')}
+            </small>
           </Link>
         ))}
       </div>
     </div>
+  );
+}
+
+function ResultGroup({ children }: { children: string }) {
+  return (
+    <h3 className="text-[11px] tracking-[0.17em] uppercase font-extrabold text-lime mt-4 mb-2 first:mt-0">
+      {children}
+    </h3>
   );
 }
 

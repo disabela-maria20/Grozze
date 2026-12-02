@@ -199,6 +199,25 @@ html:has(body.has-overlay) {
   animation: drawer-out 0.2s var(--ease-in) forwards;
 }
 
+/* Bottom sheet (session confirmation on phones): slides up from the edge.
+   As utilities so they work behind the `max-sm:` variant. */
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes sheet-out {
+  to {
+    transform: translateY(100%);
+  }
+}
+@utility animate-sheet-in {
+  animation: sheet-in 0.36s var(--ease-out);
+}
+@utility animate-sheet-out {
+  animation: sheet-out 0.2s var(--ease-in) forwards;
+}
+
 /* Home carousel: the new slide's picture cross-fades in */
 @keyframes fade-in {
   from {

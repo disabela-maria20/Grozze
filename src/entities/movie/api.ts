@@ -303,13 +303,39 @@ export async function getMovieShowtimes(
   return res ? toShowtimes(res) : { rows: [], cinemas: [] };
 }
 
+/** A session about to start, for "Começando agora". */
+export interface StartingSession {
+  /** Same id as the session dialog takes ("movie|cinema|date|room|time"). */
+  id: string;
+  movie: string;
+  /** From the cinema's program: festival screenings may be off the catalog. */
+  title: string;
+  cinema: string;
+  time: string;
+  room: string;
+  tech: string;
+  lang: string;
+}
+
 /** Movies with upcoming sessions in one city (see `getCityProgram`). */
 export interface CityProgram {
   /** Movie id → number of upcoming sessions in the city. */
   movies: Record<string, number>;
   /** Cinemas of the catalog in the city. */
   cinemas: number;
+  /**
+   * Today's sessions starting within `STARTING_WINDOW_MINUTES`, by time. The
+   * result is cached for minutes, so the screen trims it to the next hour.
+   */
+  starting: StartingSession[];
 }
+
+/** "Começando agora" shows the next hour; two keep a cached result useful. */
+const STARTING_WINDOW_MINUTES = 120;
+
+/** "20:50" → minutes since midnight. */
+const minutesOf = (time: string) =>
+  Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
 
 /** Cinema programs fetched at once (SP has ~70 cinemas). */
 const CITY_PROGRAM_CONCURRENCY = 24;
@@ -329,6 +355,8 @@ export async function getCityProgram(
   const { date: today, hour, minute } = nowInSaoPaulo();
   const now = `${hour}:${minute}`;
   const movies: Record<string, number> = {};
+  const starting: StartingSession[] = [];
+  const nowMinutes = minutesOf(now);
   // A pool: each worker takes the next cinema as soon as it's done, so one
   // slow response doesn't hold a whole batch
   let next = 0;
@@ -337,11 +365,27 @@ export async function getCityProgram(
       const c = cinemas[next++];
       // One cinema failing doesn't hide the rest of the city
       const program = await getCinemaShowtimes(c.id).catch(() => null);
+      const titles = new Map(program?.movies.map((m) => [m.id, m.t]));
       for (const row of program?.rows ?? []) {
         if (row.date < today || (row.date === today && row.time < now)) {
           continue;
         }
         movies[row.movie] = (movies[row.movie] ?? 0) + 1;
+        if (
+          row.date === today &&
+          minutesOf(row.time) - nowMinutes <= STARTING_WINDOW_MINUTES
+        ) {
+          starting.push({
+            id: row.id,
+            movie: row.movie,
+            title: titles.get(row.movie) || '',
+            cinema: c.name,
+            time: row.time,
+            room: row.room,
+            tech: row.tech,
+            lang: row.lang,
+          });
+        }
       }
     }
   };
@@ -351,5 +395,6 @@ export async function getCityProgram(
       worker
     )
   );
-  return { movies, cinemas: cinemas.length };
+  starting.sort((a, b) => a.time.localeCompare(b.time));
+  return { movies, cinemas: cinemas.length, starting };
 }

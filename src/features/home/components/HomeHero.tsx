@@ -43,13 +43,14 @@ export function HomeHero({ list }: { list: Movie[] }) {
       <section
         id="homeHero"
         aria-hidden
-        className="hero home-hero relative bg-[#09110d] min-h-[650px] max-sm:min-h-[590px]"
+        className="hero home-hero relative bg-[#09110d] min-h-[clamp(440px,calc(100svh-320px),650px)] max-sm:min-h-[500px]"
       />
     );
   // The list can shrink under the index (banners replacing the default pick)
   const current = index % list.length;
   const film = list[current];
   const href = movieHref(film.id);
+  const several = list.length > 1;
 
   return (
     <section
@@ -90,7 +91,11 @@ export function HomeHero({ list }: { list: Movie[] }) {
             'linear-gradient(90deg, rgba(5,8,7,.94), rgba(5,8,7,.68) 43%, rgba(5,8,7,.12) 80%), linear-gradient(0deg, var(--color-bg) 1%, transparent 66%)',
         }}
       />
-      <div className="w-[min(1220px,calc(100%-56px))] max-sm:w-[calc(100%-32px)] mx-auto min-h-[650px] max-sm:min-h-[590px] flex items-end pt-[174px] pb-[78px] max-sm:pt-[220px] max-sm:pb-[58px] max-sm:justify-center">
+      {/* Short enough that the action and the first posters show without
+          scrolling on a notebook (1366 × 768) and on phones (360 × 780) */}
+      <div
+        className={`w-[min(1220px,calc(100%-56px))] max-sm:w-[calc(100%-32px)] mx-auto min-h-[clamp(440px,calc(100svh-320px),650px)] max-sm:min-h-[500px] flex items-end pt-[112px] max-sm:pt-[200px] max-sm:justify-center ${several ? 'pb-[78px] max-sm:pb-[58px]' : 'pb-11 max-sm:pb-7'}`}
+      >
         <div
           key={film.id}
           className="w-[720px] max-w-full min-w-0 max-sm:text-center animate-fade-up"
@@ -99,14 +104,15 @@ export function HomeHero({ list }: { list: Movie[] }) {
             m={film}
             className="text-[11px] tracking-[0.17em] uppercase font-extrabold text-lime mb-2 max-sm:text-[10px]"
           />
-          <h1 className="text-[62px] max-sm:text-[clamp(29px,8.5vw,39px)] font-extrabold leading-[1.04] -tracking-[0.052em] my-2.5 mb-4.5 text-balance">
+          <h1 className="text-[62px] [@media(min-width:700px)_and_(max-height:820px)]:text-[48px] max-sm:text-[clamp(29px,8.5vw,39px)] font-extrabold leading-[1.04] -tracking-[0.052em] my-2.5 mb-4.5 text-balance">
             <Link href={href}>{film.t}</Link>
           </h1>
           <MovieMeta m={film} />
-          <p className="text-[#cbd5cd] text-base max-sm:text-[13px] leading-relaxed max-w-[670px] mb-5 max-sm:mx-auto line-clamp-2">
+          {/* On phones the title goes straight to the action (synopsis on the movie page) */}
+          <p className="text-[#cbd5cd] text-base leading-relaxed max-w-[670px] mb-5 line-clamp-2 max-sm:hidden">
             {film.syn}
           </p>
-          <div className="flex items-center gap-2.5 flex-wrap mt-5.5 max-sm:justify-center">
+          <div className="flex items-center gap-2.5 flex-wrap mt-5.5 max-sm:mt-4 max-sm:justify-center">
             <Link
               className="min-h-[46px] max-sm:min-h-[43px] px-5 py-2.5 rounded-full bg-lime text-[#081004] font-extrabold inline-flex items-center gap-2 text-sm hover:bg-[#d5ff70] transition-colors"
               href={`${href}?focus=sessoes`}
@@ -123,32 +129,35 @@ export function HomeHero({ list }: { list: Movie[] }) {
           </div>
         </div>
       </div>
-      <div className="absolute left-0 right-0 bottom-5.5 max-sm:bottom-2.5 flex items-center justify-center gap-2.5 max-sm:gap-0">
-        {list.map((slide, slideIndex) => (
+      {/* One slide: nothing to switch or pause */}
+      {several && (
+        <div className="absolute left-0 right-0 bottom-5.5 max-sm:bottom-2.5 flex items-center justify-center gap-2.5 max-sm:gap-0">
+          {list.map((slide, slideIndex) => (
+            <button
+              key={slide.id}
+              className="w-8 h-8 max-sm:w-11 max-sm:h-11 border-0 rounded-full bg-none p-0 inline-grid place-items-center"
+              aria-current={slideIndex === current}
+              aria-label={`Destacar ${slide.t}`}
+              onClick={() => setIndex(slideIndex)}
+            >
+              <span
+                className={`w-2.5 h-2.5 rounded-full transition-[width,background-color] duration-500 ${slideIndex === current ? 'w-6 bg-lime' : 'bg-[#515b53]'}`}
+              />
+            </button>
+          ))}
           <button
-            key={slide.id}
-            className="w-8 h-8 max-sm:w-11 max-sm:h-11 border-0 rounded-full bg-none p-0 inline-grid place-items-center"
-            aria-current={slideIndex === current}
-            aria-label={`Destacar ${slide.t}`}
-            onClick={() => setIndex(slideIndex)}
+            type="button"
+            className="bg-bg/55 border border-line rounded-full w-8 h-8 max-sm:w-11 max-sm:h-11 grid place-items-center ml-2.5 max-sm:ml-1"
+            aria-label={`${paused ? 'Retomar' : 'Pausar'} carrossel`}
+            onClick={() => setPaused((wasPaused) => !wasPaused)}
           >
-            <span
-              className={`w-2.5 h-2.5 rounded-full transition-[width,background-color] duration-500 ${slideIndex === current ? 'w-6 bg-lime' : 'bg-[#515b53]'}`}
+            <Icon
+              name={paused ? 'play' : 'pause'}
+              className="w-[15px] h-[15px]"
             />
           </button>
-        ))}
-        <button
-          type="button"
-          className="bg-bg/55 border border-line rounded-full w-8 h-8 max-sm:w-11 max-sm:h-11 grid place-items-center ml-2.5 max-sm:ml-1"
-          aria-label={`${paused ? 'Retomar' : 'Pausar'} carrossel`}
-          onClick={() => setPaused((wasPaused) => !wasPaused)}
-        >
-          <Icon
-            name={paused ? 'play' : 'pause'}
-            className="w-[15px] h-[15px]"
-          />
-        </button>
-      </div>
+        </div>
+      )}
     </section>
   );
 }

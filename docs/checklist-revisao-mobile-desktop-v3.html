@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Validação Revisão v3</title>
+<style>
+  :root {
+    --bg: #f6f7f4; --card: #ffffff; --text: #18201a; --muted: #5d6a60;
+    --line: #dfe4dc; --accent: #4f7d0a; --accent-soft: #eef6e0; --warn: #8a5a00; --warn-soft: #fff4dc;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #070b08; --card: #101712; --text: #eef2ee; --muted: #9aa79d;
+      --line: #223026; --accent: #c6f432; --accent-soft: #1b2a10; --warn: #f2c260; --warn-soft: #2a2110;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 30px; line-height: 1.15; margin: 0 0 8px; letter-spacing: -0.02em; }
+  .lead { color: var(--muted); margin: 0 0 20px; }
+  .progress { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 12px 0; border-bottom: 1px solid var(--line); margin-bottom: 20px; }
+  .bar { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; margin-top: 6px; }
+  .bar span { display: block; height: 100%; width: 0; background: var(--accent); transition: width .25s; }
+  .howto { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; margin-bottom: 28px; }
+  .howto h2 { font-size: 17px; margin: 0 0 8px; }
+  .howto ul { margin: 0; padding-left: 20px; }
+  section.item { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px; margin-bottom: 18px; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); background: var(--accent-soft); padding: 3px 8px; border-radius: 99px; margin-bottom: 8px; }
+  .tag.out { color: var(--warn); background: var(--warn-soft); }
+  section.item h2 { font-size: 21px; margin: 0 0 6px; letter-spacing: -0.01em; }
+  .why { color: var(--muted); margin: 0 0 6px; }
+  .where { font-size: 14px; margin: 0 0 12px; }
+  .where b { font-weight: 650; }
+  label.check { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); cursor: pointer; }
+  label.check input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); flex-shrink: 0; }
+  label.check:has(input:checked) span { color: var(--muted); text-decoration: line-through; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 28px; }
+  button { font: inherit; padding: 10px 16px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer; }
+  @media print { .progress, .actions { display: none; } section.item { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Validação da Revisão Mobile e Desktop (v3)</h1>
+  <p class="lead">Lista para conferir, no site, os ajustes pedidos no PDF “Grozze_Revisao_Mobile_Desktop_v3”. Cada bloco explica o que mudou, por que mudou e como testar. Marque cada item quando ele estiver certo.</p>
+
+  <div class="progress">
+    <strong id="count">0 de 0 itens conferidos</strong>
+    <div class="bar"><span id="fill"></span></div>
+  </div>
+
+  <div class="howto">
+    <h2>Antes de começar</h2>
+    <ul>
+      <li><b>Celular:</b> use um aparelho real ou o modo celular do navegador (F12 → ícone de celular), nos tamanhos 360×780 e 390×844.</li>
+      <li><b>Computador:</b> teste com a janela em 1366×768 (notebook comum) e em tela cheia.</li>
+      <li><b>Primeira visita:</b> para testar como um visitante novo, abra uma janela anônima.</li>
+      <li>As marcações ficam salvas neste navegador. Dá para imprimir a lista ou salvar em PDF.</li>
+    </ul>
+  </div>
+
+  <section class="item">
+    <span class="tag">Home</span>
+    <h2>1. Banner principal da home</h2>
+    <p class="why">O botão de compra ficava escondido atrás da barra de baixo no celular. Agora ele aparece logo de cara, e o banner ficou mais baixo no computador para mostrar o começo da lista de filmes.</p>
+    <p class="where"><b>Onde:</b> página inicial.</p>
+    <label class="check"><input type="checkbox"><span>No celular (360×780 e 390×844), os botões “Compre agora” e “Trailer” aparecem inteiros, acima da barra de baixo, sem precisar rolar.</span></label>
+    <label class="check"><input type="checkbox"><span>No notebook (1366×768), aparecem o botão do banner e o começo dos pôsteres de filmes abaixo dele.</span></label>
+    <label class="check"><input type="checkbox"><span>Com vários filmes no banner, aparecem os pontinhos e o botão de pausar. Com um filme só, eles somem.</span></label>
+  </section>
+
+  <section class="item">
+    <span class="tag">Compra</span>
+    <h2>2. Confirmação da sessão antes de comprar</h2>
+    <p class="why">No celular, a confirmação agora sobe de baixo da tela (como nos apps) e o botão de compra fica sempre visível no rodapé. No computador, continua uma janela no centro.</p>
+    <p class="where"><b>Onde:</b> página de um filme ou de um cinema → toque em um horário.</p>
+    <label class="check"><input type="checkbox"><span>No celular, a janela sobe de baixo e ocupa toda a largura da tela.</span></label>
+    <label class="check"><input type="checkbox"><span>Ela mostra o filme, o cinema, a data, o horário, a sala, o formato (2D, 3D…) e o idioma.</span></label>
+    <label class="check"><input type="checkbox"><span>O botão “Comprar na …” fica fixo embaixo, mesmo quando o conteúdo rola.</span></label>
+    <label class="check"><input type="checkbox"><span>Ao fechar (no X ou tocando fora), a tela volta para o mesmo horário que foi tocado, sem pular para o topo.</span></label>
+    <label class="check"><input type="checkbox"><span>No computador, a confirmação abre como janela no centro da tela.</span></label>
+  </section>
+
+  <section class="item">
+    <span class="tag">Celular</span>
+    <h2>3. Todas as janelas sobem de baixo no celular</h2>
+    <p class="why">Para o visual ficar igual em todo o site e as janelas ficarem ao alcance do polegar, todas abrem de baixo no celular. Ficam de fora o menu (gaveta lateral) e o trailer (vídeo centralizado).</p>
+    <p class="where"><b>Onde:</b> Buscar, Começando agora, Entrar, Trocar cidade e Preferências de cookies.</p>
+    <label class="check"><input type="checkbox"><span>Cada uma dessas janelas sobe de baixo e ocupa a largura da tela.</span></label>
+    <label class="check"><input type="checkbox"><span>O conteúdo do fim de cada janela não fica escondido atrás da barra de gestos do celular.</span></label>
+    <label class="check"><input type="checkbox"><span>O menu (☰) continua abrindo pela lateral, e o trailer continua no centro.</span></label>
+  </section>
+
+  <section class="item">
+    <span class="tag">Busca</span>
+    <h2>4. Busca mostra a cidade dos cinemas</h2>
+    <p class="why">Cinemas com nomes parecidos confundiam. Agora cada cinema mostra o bairro e a cidade, e os cinemas da cidade escolhida aparecem primeiro.</p>
+    <p class="where"><b>Onde:</b> lupa “Buscar”.</p>
+    <label class="check"><input type="checkbox"><span>Ao buscar “Eldorado”, aparece “Cinemark Eldorado” com “Pinheiros, São Paulo” embaixo.</span></label>
+    <label class="check"><input type="checkbox"><span>Os resultados ficam separados em “Filmes” e “Cinemas”.</span></label>
+    <label class="check"><input type="checkbox"><span>Com uma cidade escolhida, os cinemas dela aparecem antes dos outros.</span></label>
+    <label class="check"><input type="checkbox"><span>A busca também encontra pelo bairro ou pela cidade (ex.: “Pinheiros”).</span></label>
+  </section>
+
+  <section class="item">
+    <span class="tag">Navegação</span>
+    <h2>5. Atalho “Sessões” agora se chama “Filmes”</h2>
+    <p class="why">O nome antigo não dizia o que a página mostra.</p>
+    <p class="where"><b>Onde:</b> barra de baixo, no celular.</p>
+    <label class="check"><input type="checkbox"><span>A barra de baixo mostra: Início, Filmes, Buscar e Minha lista.</span></label>
+    <label class="check"><input type="checkbox"><span>Tocar em “Filmes” abre a página de filmes.</span></label>
+  </section>
+
+  <section class="item">
+    <span class="tag">Primeira visita</span>
+    <h2>6. O site não pede a cidade logo ao abrir</h2>
+    <p class="why">Pedir a cidade na entrada atrapalhava quem só queria olhar. Agora o site pede a cidade só quando ela é necessária.</p>
+    <p class="where"><b>Onde:</b> página inicial, em janela anônima.</p>
+    <label class="check"><input type="checkbox"><span>Ao entrar pela primeira vez, nenhuma janela pedindo a localização aparece sozinha.</span></label>
+    <label class="check"><input type="checkbox"><span>Em “Perto de você” aparece o link “Escolha sua cidade para ver o que passa perto”, e ele abre a escolha de cidade.</span></label>
+    <label class="check"><input type="checkbox"><span>Abrir “Começando agora” sem cidade pede a cidade dentro da própria janela.</span></label>
+    <label class="check"><input type="checkbox"><span>No celular, o aviso de cookies está menor e não cobre os botões do banner.</span></label>
+  </section>
+
+  <section class="item">
+    <span class="tag">Prioridade alta</span>
+    <h2>7. Programação: carregando, vazia ou com erro</h2>
+    <p class="why">Antes não dava para saber se a programação ainda estava carregando, se não havia sessões ou se algo tinha dado errado. Agora cada caso tem seu próprio aviso.</p>
+    <p class="where"><b>Onde:</b> página de um filme → “Escolha sua sessão”.</p>
+    <label class="check"><input type="checkbox"><span>Enquanto carrega, aparece um aviso de carregamento (caixa neutra).</span></label>
+    <label class="check"><input type="checkbox"><span>Sem sessões na cidade ou no dia, aparece um aviso explicando isso (caixa verde).</span></label>
+    <label class="check"><input type="checkbox"><span>Se a programação falhar (ex.: internet desligada), aparece um aviso de erro em vermelho, diferente dos outros dois.</span></label>
+  </section>
+
+  <section class="item">
+    <span class="tag">Prioridade média</span>
+    <h2>8. “Começando agora” mostra a próxima hora</h2>
+    <p class="why">A janela agora lista as sessões que começam nos próximos 60 minutos na sua cidade. Se não houver nenhuma, ela explica e leva para a programação do dia.</p>
+    <p class="where"><b>Onde:</b> página inicial → “Começando agora”.</p>
+    <label class="check"><input type="checkbox"><span>O topo mostra a data, a hora atual e a cidade, com o link “Trocar cidade”.</span></label>
+    <label class="check"><input type="checkbox"><span>Cada linha mostra o horário, o filme e o cinema com sala, formato e idioma. Textos longos terminam em “…” sem estourar a janela.</span></label>
+    <label class="check"><input type="checkbox"><span>Tocar em uma sessão abre a confirmação de compra.</span></label>
+    <label class="check"><input type="checkbox"><span>Sem sessões na próxima hora (teste à noite ou em uma cidade pequena), aparece a mensagem e o botão “Ver todos os horários de hoje”.</span></label>
+  </section>
+
+  <section class="item">
+    <span class="tag">Prioridade média</span>
+    <h2>9. Filtros escolhidos ficam visíveis</h2>
+    <p class="why">No celular, os filtros ficam dentro de um painel fechado, e não dava para saber quais estavam ligados. Agora eles aparecem no próprio botão.</p>
+    <p class="where"><b>Onde:</b> página de um filme no celular → “Filtros de sessão”.</p>
+    <label class="check"><input type="checkbox"><span>Ao escolher um filtro (ex.: 3D, Legendado ou um cinema) e fechar o painel, ele aparece em verde ao lado de “Filtros de sessão”.</span></label>
+    <label class="check"><input type="checkbox"><span>Ao limpar os filtros, o texto em verde some.</span></label>
+  </section>
+
+  <section class="item">
+    <span class="tag out">Fora desta rodada</span>
+    <h2>10. Itens editoriais (prioridade baixa)</h2>
+    <p class="why">O PDF deixou estes itens para depois. Nada foi alterado neles, e eles não precisam ser validados agora:</p>
+    <ul>
+      <li>Critério e nome do Top 10.</li>
+      <li>Calendário que pula para janeiro de 2027.</li>
+    </ul>
+  </section>
+
+  <div class="actions">
+    <button type="button" onclick="window.print()">Imprimir ou salvar PDF</button>
+    <button type="button" id="reset">Desmarcar tudo</button>
+  </div>
+</main>
+<script>
+  const KEY = 'grozze-validacao-v3';
+  const boxes = [...document.querySelectorAll('label.check input')];
+  let saved = [];
+  try { saved = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) {}
+  boxes.forEach((b, i) => { b.checked = !!saved[i]; });
+  function update() {
+    const done = boxes.filter((b) => b.checked).length;
+    document.getElementById('count').textContent = done + ' de ' + boxes.length + ' itens conferidos';
+    document.getElementById('fill').style.width = (done / boxes.length * 100) + '%';
+    try { localStorage.setItem(KEY, JSON.stringify(boxes.map((b) => b.checked))); } catch (e) {}
+  }
+  boxes.forEach((b) => b.addEventListener('change', update));
+  document.getElementById('reset').addEventListener('click', () => { boxes.forEach((b) => { b.checked = false; }); update(); });
+  update();
+</script>
+</body>
+</html>

@@ -27,6 +27,8 @@ export function HourButtons({ rows }: { rows: Showtime[] }) {
           type="button"
           className="min-w-[78px] h-[47px] inline-flex items-center justify-center border border-lime/25 rounded-xl bg-[#0c140d] text-white text-[15px] font-bold hover:bg-lime hover:text-[#081004] transition-colors"
           aria-label={`${showtime.time} · ${dateLabel(showtime.date)} · ${showtime.room} · ${showtime.tech} · ${showtime.lang}`}
+          // Closing the session dialog brings focus back here (DialogShell)
+          data-focus-key={`session:${showtime.id}`}
           onClick={() => openDialog('session', { sessionId: showtime.id })}
         >
           {showtime.time}

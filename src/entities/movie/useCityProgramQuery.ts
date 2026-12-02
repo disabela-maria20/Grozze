@@ -3,7 +3,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { CATALOG_CACHE_SECONDS } from '@/shared/api';
 import { useAppStore } from '@/shared/store';
-import type { CityProgram } from './api';
+import { nowInSaoPaulo } from '@/shared/lib/date';
+import type { CityProgram, StartingSession } from './api';
 import { hasSessions } from './model';
 
 /** Lists with fewer movies than this invite the user to nearby cities. */
@@ -13,19 +14,49 @@ export const FEW_CITY_MOVIES = 8;
 const catalogMovieIds = (program: CityProgram) =>
   new Set(Object.keys(program.movies).filter(hasSessions));
 
+const fetchCityProgram = async (
+  uf: string,
+  city: string
+): Promise<CityProgram> => {
+  const params = new URLSearchParams({ uf, city });
+  const res = await fetch(`/api/city-program/?${params}`);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+};
+
 /** Query for one city's movies (see `/api/city-program`), as a Set of ids. */
 export function cityProgramQuery(uf: string, city: string) {
   return {
     queryKey: ['city-program', uf, city],
-    queryFn: async (): Promise<CityProgram> => {
-      const params = new URLSearchParams({ uf, city });
-      const res = await fetch(`/api/city-program/?${params}`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return res.json();
-    },
+    queryFn: () => fetchCityProgram(uf, city),
     select: catalogMovieIds,
     staleTime: CATALOG_CACHE_SECONDS * 1000,
   };
+}
+
+/** Sessions of the city starting within the next hour. */
+const STARTING_WITHIN_MINUTES = 60;
+
+/** Today's sessions in the user's city that start in the next 60 minutes. */
+export function useStartingSessions() {
+  const uf = useAppStore((s) => s.location.uf) ?? '';
+  const city = useAppStore((s) => s.location.city) ?? '';
+  return useQuery({
+    // Same cache entry as the lists: one request serves both
+    queryKey: ['city-program', uf, city],
+    queryFn: () => fetchCityProgram(uf, city),
+    select: (program: CityProgram): StartingSession[] => {
+      const { hour, minute } = nowInSaoPaulo();
+      const now = Number(hour) * 60 + Number(minute);
+      return (program.starting ?? []).filter((session) => {
+        const at =
+          Number(session.time.slice(0, 2)) * 60 + Number(session.time.slice(3));
+        return at >= now && at - now <= STARTING_WITHIN_MINUTES;
+      });
+    },
+    staleTime: CATALOG_CACHE_SECONDS * 1000,
+    enabled: !!(uf && city),
+  });
 }
 
 /**

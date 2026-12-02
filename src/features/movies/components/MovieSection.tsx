@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import type { Movie } from '@/entities/movie';
 import { MovieCard } from './MovieCard';
 import { MovieCardSkeleton } from './MovieCardSkeleton';
@@ -16,6 +17,7 @@ export function MovieSection({
   id,
   scope,
   loading = false,
+  note,
 }: {
   title: string;
   eyebrow?: string;
@@ -26,6 +28,8 @@ export function MovieSection({
   scope?: string | null;
   /** Placeholder cards while the user's city program loads. */
   loading?: boolean;
+  /** Line under the title (e.g. a prompt to pick a city). */
+  note?: ReactNode;
 }) {
   if (!list.length && !loading) return null;
   return (
@@ -41,6 +45,9 @@ export function MovieSection({
             <h2 className="text-[32px] max-sm:text-[26px] tracking-tight leading-[1.15] m-0">
               {title}
             </h2>
+            {note && (
+              <div className="text-[13px] text-muted mt-1.5">{note}</div>
+            )}
           </div>
           {morePath && !loading && list.length > 7 && (
             <Link

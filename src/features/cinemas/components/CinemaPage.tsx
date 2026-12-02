@@ -183,7 +183,12 @@ function CinemaProgram({ cinemaId }: { cinemaId: string }) {
   }
 
   return (
-    <section id="sessoes" className="py-8">
+    <section
+      id="sessoes"
+      data-focus-group
+      tabIndex={-1}
+      className="py-8 outline-none"
+    >
       <p className="text-[11px] tracking-[0.17em] uppercase font-extrabold text-lime mb-2">
         Programação
       </p>

@@ -381,16 +381,32 @@ function EmptyProgram({
   }
 
   return (
-    <section id="sessoes" className="py-8">
+    <section
+      id="sessoes"
+      data-focus-group
+      tabIndex={-1}
+      className="py-8 outline-none"
+    >
       <ProgramEyebrow />
       <h2 className="text-[32px] tracking-tight mb-5">Escolha sua sessão</h2>
       {picker}
-      <div className="border border-lime/20 rounded-app p-6 bg-lime-soft">
+      {/* Loading, error and "no sessions" each look different: an error
+          isn't mistaken for an empty program */}
+      <div
+        className={`border rounded-app p-6 ${
+          showtimes.isError
+            ? 'border-danger/40 bg-danger/[0.06]'
+            : showtimes.isPending
+              ? 'border-line bg-surface'
+              : 'border-lime/20 bg-lime-soft'
+        }`}
+        role={showtimes.isError ? 'alert' : undefined}
+      >
         {showtimes.isPending ? (
           <FilmLoader label={`Buscando sessões ${nearby}…`} />
         ) : showtimes.isError ? (
           <>
-            <p className="text-lg m-0 mb-1">
+            <p className="text-lg m-0 mb-1 text-danger">
               Não conseguimos carregar as sessões agora.
             </p>
             <p className="text-muted m-0 mb-3">
@@ -422,14 +438,24 @@ function EmptyProgram({
   );
 }
 
-/** Mobile-only button that shows/hides the filters sidebar. */
+/**
+ * Mobile-only button that shows/hides the filters sidebar. The active
+ * filters stay readable on it while the panel is closed.
+ */
 function MobileFiltersToggle({
   open,
+  filter,
   onToggle,
 }: {
   open: boolean;
+  filter: SessionFilterState;
   onToggle: () => void;
 }) {
+  const active = [
+    filter.tech,
+    filter.lang,
+    filter.cinema === 'Todos' ? '' : cinema(filter.cinema)?.name || '',
+  ].filter((value) => value && value !== 'Todos');
   return (
     <button
       type="button"
@@ -437,10 +463,16 @@ function MobileFiltersToggle({
       aria-expanded={open}
       className="hidden max-sm:flex items-center justify-between px-3.5 py-2.5 border border-line rounded-xl w-full min-h-[42px] mb-3.5 bg-surface text-[13px]"
     >
-      <span className="flex items-center gap-2">
-        <Icon name="filter" className="w-[18px] h-[18px]" /> Filtros de sessão
+      <span className="flex items-center gap-2 min-w-0">
+        <Icon name="filter" className="w-[18px] h-[18px] shrink-0" />
+        <span className="truncate">
+          Filtros de sessão
+          {active.length > 0 && (
+            <span className="text-lime"> · {active.join(' · ')}</span>
+          )}
+        </span>
       </span>
-      <span>{open ? '−' : '+'}</span>
+      <span className="shrink-0 ml-2">{open ? '−' : '+'}</span>
     </button>
   );
 }
@@ -618,7 +650,12 @@ export function MovieProgram({
 
   if (!hasLocation(location)) {
     return (
-      <section id="sessoes" className="py-8">
+      <section
+        id="sessoes"
+        data-focus-group
+        tabIndex={-1}
+        className="py-8 outline-none"
+      >
         <ProgramEyebrow />
         <h2 className="text-[32px] tracking-tight mb-2">Escolha sua sessão</h2>
         <p className="text-muted m-0 mb-4">
@@ -646,7 +683,13 @@ export function MovieProgram({
   }
 
   return (
-    <section id="sessoes" className="py-8" data-program-movie={m.id}>
+    <section
+      id="sessoes"
+      data-focus-group
+      tabIndex={-1}
+      className="py-8 outline-none"
+      data-program-movie={m.id}
+    >
       <ProgramEyebrow />
       <h2 className="text-[32px] max-sm:text-[27px] tracking-tight mb-5">
         Escolha sua sessão
@@ -654,6 +697,7 @@ export function MovieProgram({
       {picker}
       <MobileFiltersToggle
         open={mobileOpen}
+        filter={filter}
         onToggle={() => setMobileOpen((open) => !open)}
       />
       <div className="grid grid-cols-[230px_1fr] max-sm:grid-cols-1 gap-8 max-sm:gap-3.5 items-start">

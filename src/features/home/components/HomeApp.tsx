@@ -2,13 +2,13 @@
 
 import Link from 'next/link';
 import { useAppStore, useIsSaved } from '@/shared/store';
-import { allCinemas } from '@/entities/cinema';
+import { allCinemas, hasLocation } from '@/entities/cinema';
 import { useHomeBannersQuery } from '@/entities/banner';
 import { movie, type Movie, useCityProgram } from '@/entities/movie';
 import { useAccountAction } from '@/features/account';
 import { MovieSection, NearbyCitiesCta } from '@/features/movies';
 import { NewsSection, useNewsListQuery } from '@/features/news';
-import { Button, Icon } from '@/shared/ui';
+import { Button, Icon, TextLink } from '@/shared/ui';
 import { homeSections } from '../lib';
 import { HomeHero } from './HomeHero';
 
@@ -21,6 +21,7 @@ export function HomeApp() {
   const accountAction = useAccountAction();
   const banners = useHomeBannersQuery();
   const cityProgram = useCityProgram();
+  const located = useAppStore((s) => hasLocation(s.location));
 
   // One movie per section (see `homeSections` for the rules), only the
   // ones playing in the user's city once its program is in
@@ -42,7 +43,7 @@ export function HomeApp() {
     <>
       <HomeHero list={heroList} />
 
-      <section className="py-8 max-sm:py-6">
+      <section className="pt-6 pb-2 max-sm:py-6">
         <div className="w-[min(1220px,calc(100%-56px))] max-sm:w-[calc(100%-32px)] mx-auto">
           <button
             type="button"
@@ -113,6 +114,14 @@ export function HomeApp() {
         morePath="/filmes"
         id="nearby"
         loading={cityProgram.loading}
+        // No city asked on arrival: the list is nationwide until one is picked
+        note={
+          located ? undefined : (
+            <TextLink onClick={() => openDialog('location')}>
+              Escolha sua cidade para ver o que passa perto
+            </TextLink>
+          )
+        }
       />
       <MovieSection
         title="Pré-venda"

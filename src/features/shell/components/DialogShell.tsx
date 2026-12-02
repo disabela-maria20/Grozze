@@ -19,20 +19,38 @@ const FOCUS_TRAP_SELECTOR =
 const MENU_PANEL_CLASS =
   'w-[min(350px,88vw)] h-dvh max-h-none overflow-auto rounded-l-[24px] border-l border-line p-7 pt-0 bg-surface max-sm:w-[min(330px,89vw)] max-sm:rounded-l-[20px] max-sm:p-5.5';
 
-function overlayClass(menu: boolean, closing: boolean) {
+function overlayClass(menu: boolean, sheet: boolean, closing: boolean) {
   const backdrop = menu
     ? 'justify-end p-0 bg-[rgba(2,5,3,.6)] max-sm:items-stretch'
-    : 'bg-[rgba(2,5,3,.78)] max-sm:items-center';
+    : sheet
+      ? 'bg-[rgba(2,5,3,.78)] max-sm:items-end max-sm:p-0'
+      : 'bg-[rgba(2,5,3,.78)] max-sm:items-center max-sm:p-3.5';
   // A closing dialog lets clicks through to the page right away
   const motion = closing
     ? 'animate-overlay-out pointer-events-none'
     : 'animate-overlay-in';
-  return `overlay fixed inset-0 z-[200] flex items-center justify-center p-6 backdrop-blur-md max-sm:p-3.5 ${backdrop} ${motion}`;
+  return `overlay fixed inset-0 z-[200] flex items-center justify-center p-6 backdrop-blur-md ${backdrop} ${motion}`;
 }
 
-function panelMotionClass(menu: boolean, closing: boolean) {
+function panelMotionClass(menu: boolean, sheet: boolean, closing: boolean) {
   if (menu) return closing ? 'animate-drawer-out' : 'animate-drawer-in';
+  if (sheet)
+    return closing
+      ? 'animate-dialog-out max-sm:animate-sheet-out'
+      : 'animate-dialog-in max-sm:animate-sheet-in';
   return closing ? 'animate-dialog-out' : 'animate-dialog-in';
+}
+
+/**
+ * Phones: a full-width panel from the bottom edge, its last content clear of
+ * the system gesture bar. With `pinnedFooter` the dialog's own sticky footer
+ * (the purchase button) sits on the bottom edge and handles that inset.
+ */
+function sheetPanelClass(pinnedFooter: boolean) {
+  const bottom = pinnedFooter
+    ? 'max-sm:pb-0'
+    : 'max-sm:pb-[calc(20px+env(safe-area-inset-bottom))]';
+  return `max-sm:max-w-none max-sm:rounded-b-none max-sm:rounded-t-[22px] max-sm:border-b-0 ${bottom}`;
 }
 
 function modalMaxWidthClass(wide: boolean, video: boolean) {
@@ -60,6 +78,7 @@ export function DialogShell({
   wide = false,
   video = false,
   menu = false,
+  pinnedFooter = false,
   closing = false,
   children,
 }: {
@@ -68,15 +87,25 @@ export function DialogShell({
   wide?: boolean;
   video?: boolean;
   menu?: boolean;
+  /** The content ends in a sticky footer (see `sheetPanelClass`). */
+  pinnedFooter?: boolean;
   closing?: boolean;
   children: ReactNode;
 }) {
   const dialogRef = useRef<HTMLDivElement>(null);
+  // Phones get a bottom sheet (thumb-reachable); the menu stays a side
+  // drawer and the trailer a centered player
+  const sheet = !menu && !video;
 
   // Layout effect: the lock is lifted before the browser paints the closing
   // frame (and before a link's navigation restores the scroll)
   useLayoutEffect(() => {
     if (closing) return;
+    // Where focus goes back on close (WAI-ARIA dialog pattern): the control
+    // that opened the dialog, or its replacement / group when it's gone
+    const opener = document.activeElement as HTMLElement | null;
+    const openerKey = opener?.dataset.focusKey;
+    const openerGroup = opener?.closest<HTMLElement>('[data-focus-group]');
     document.body.classList.add('has-overlay');
     const inertTargets = document.querySelectorAll<HTMLElement>(INERT_SELECTOR);
     inertTargets.forEach((element) => element.setAttribute('inert', ''));
@@ -112,13 +141,22 @@ export function DialogShell({
       document.body.classList.remove('has-overlay');
       inertTargets.forEach((element) => element.removeAttribute('inert'));
       document.removeEventListener('keydown', onKeyDown);
+      const target =
+        (opener?.isConnected && opener !== document.body && opener) ||
+        (openerKey &&
+          document.querySelector<HTMLElement>(
+            `[data-focus-key="${CSS.escape(openerKey)}"]`
+          )) ||
+        (openerGroup?.isConnected && openerGroup) ||
+        null;
+      target?.focus({ preventScroll: true });
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [closing]);
 
   return (
     <div
-      className={overlayClass(menu, closing)}
+      className={overlayClass(menu, sheet, closing)}
       // Backdrop only; keyboard users close with Escape (see onKeyDown above)
       role="presentation"
       onClick={(event) => {
@@ -130,7 +168,7 @@ export function DialogShell({
         role="dialog"
         aria-modal="true"
         aria-label={label}
-        className={`${menu ? MENU_PANEL_CLASS : modalPanelClass(wide, video)} ${panelMotionClass(menu, closing)}`}
+        className={`${menu ? MENU_PANEL_CLASS : modalPanelClass(wide, video)} ${sheet ? sheetPanelClass(pinnedFooter) : ''} ${panelMotionClass(menu, sheet, closing)}`}
         // A link to another page closes the dialog before the navigation
         // starts: while open, the page is `inert`, and Next.js would skip it
         // when restoring scroll, landing the new page at its bottom
