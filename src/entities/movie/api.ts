@@ -1,4 +1,5 @@
 import { dateLabel, nowInSaoPaulo, validDate } from '@/shared/lib/date';
+import { normalize } from '@/shared/lib/text';
 import { distributorSlug } from '@/entities/distributor';
 import { safeImage, videoId } from '@/shared/lib/media';
 import type { Movie, Showtime } from './types';
@@ -91,9 +92,16 @@ export function toMovie(m: ApiMovie): Movie {
       ? firstShowtime || released
       : released;
   const poster = catalogImage(m.poster || asset('cartaz')?.image);
+  const title = m.title.trim();
+  const originalTitle = (m.original_title || '').trim();
   return {
     id: String(m.id),
-    t: m.title.trim(),
+    t: title,
+    originalTitle:
+      originalTitle && normalize(originalTitle) !== normalize(title)
+        ? originalTitle
+        : '',
+    country: (m.country_origin || '').trim(),
     genre: genres(m.genres),
     dur: duration(m.duration),
     rating: rating(m.age_rating),

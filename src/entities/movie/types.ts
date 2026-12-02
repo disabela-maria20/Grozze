@@ -19,6 +19,10 @@ export interface RawMovie {
   syn: string;
   cast?: string[];
   director?: string;
+  /** Original title, when the catalog gives one different from `t`. */
+  originalTitle?: string;
+  /** Countries of origin, as the catalog writes them ("Brasil", "Estados Unidos, Reino Unido"). */
+  country?: string;
   /** Distributor name as shown to users. */
   distLabel: string;
   /** Distributor slug (see `distributorSlug`). */

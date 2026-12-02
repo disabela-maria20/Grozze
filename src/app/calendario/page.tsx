@@ -5,10 +5,10 @@ import { ClientOnly } from '@/shared/ui';
 import { CalendarApp } from '@/features/movies';
 
 export const metadata: Metadata = pageMetadata({
-  title: 'Calendário de filmes',
+  title: 'Calendário de estreias',
   path: '/calendario',
   description:
-    'Calendário de estreias nos cinemas: veja, mês a mês, os filmes que chegam às salas.',
+    'Quadro de lançamentos: as estreias nos cinemas semana a semana, por distribuidora.',
 });
 
 export default function Page() {

@@ -1,56 +1,97 @@
 'use client';
 
+import Link from 'next/link';
 import { useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { allMovies, type Movie } from '@/entities/movie';
-import { MONTH_NAMES, nowInSaoPaulo, validDate } from '@/shared/lib/date';
+import { allMovies, type Movie, movieHref } from '@/entities/movie';
+import {
+  addDays,
+  MONTH_NAMES,
+  nowInSaoPaulo,
+  validDate,
+} from '@/shared/lib/date';
 import { setUrlParam } from '@/shared/lib/route';
+import { normalize, unique } from '@/shared/lib/text';
 import { useAppStore } from '@/shared/store';
-import { Icon } from '@/shared/ui';
-import { MovieCard } from './MovieCard';
-
-const WEEKDAYS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
-const WEEKDAY_NAMES = [
-  'Domingo',
-  'Segunda',
-  'Terça',
-  'Quarta',
-  'Quinta',
-  'Sexta',
-  'Sábado',
-];
-
-/** "2026-12" moved by `step` months. */
-function shiftMonth(month: string, step: number): string {
-  const date = new Date(`${month}-01T12:00:00Z`);
-  date.setUTCMonth(date.getUTCMonth() + step);
-  return date.toISOString().slice(0, 7);
-}
-
-/** "2026-12" → "Dezembro de 2026". */
-const monthTitle = (month: string) =>
-  `${MONTH_NAMES[Number(month.slice(5)) - 1]} de ${month.slice(0, 4)}`;
-
-/** "2026-12-03" → "Quinta, 3 de dezembro". */
-function dayTitle(date: string): string {
-  const d = new Date(`${date}T12:00:00Z`);
-  return `${WEEKDAY_NAMES[d.getUTCDay()]}, ${d.getUTCDate()} de ${MONTH_NAMES[
-    d.getUTCMonth()
-  ].toLowerCase()}`;
-}
-
-const dayAnchor = (date: string) => `dia-${date}`;
+import { Icon, inputClass } from '@/shared/ui';
 
 /**
- * Release calendar: one month at a time (`?mes=2026-12` in the URL, the
- * current month by default), a grid marking the days with releases and,
- * below, each day's movies. Browsing is limited to the months that have
- * releases, plus the current one.
+ * Board columns: the distributors with the most releases, by slug (see
+ * `distributorSlug`). Any other distributor goes to "Independentes"; movies
+ * the catalog gives no distributor to, to "A definir".
+ */
+const COLUMNS = [
+  { key: 'disney', label: 'Disney' },
+  { key: 'paramount', label: 'Paramount' },
+  { key: 'sony', label: 'Sony' },
+  { key: 'universal', label: 'Universal' },
+  { key: 'warner', label: 'Warner' },
+  { key: 'diamond', label: 'Diamond' },
+  { key: 'downtown', label: 'Downtown' },
+  { key: 'imagem-filmes', label: 'Imagem' },
+  { key: 'paris', label: 'Paris' },
+  { key: 'independentes', label: 'Independentes' },
+  { key: 'a-definir', label: 'A definir' },
+] as const;
+
+type ColumnKey = (typeof COLUMNS)[number]['key'];
+
+const MAIN_KEYS = new Set<string>(COLUMNS.slice(0, -2).map((c) => c.key));
+
+const columnOf = (m: Movie): ColumnKey =>
+  MAIN_KEYS.has(m.dist)
+    ? (m.dist as ColumnKey)
+    : m.dist
+      ? 'independentes'
+      : 'a-definir';
+
+/** Filters of the board (`?filtro=`). */
+const FILTERS: Record<string, { label: string; test: (m: Movie) => boolean }> =
+  {
+    nacional: {
+      label: 'Nacional',
+      test: (m) => normalize(m.country).includes('brasil'),
+    },
+    estrangeiro: {
+      label: 'Estrangeiro',
+      test: (m) => !!m.country && !normalize(m.country).includes('brasil'),
+    },
+    animacao: {
+      label: 'Animação',
+      test: (m) => normalize(m.genre).includes('animacao'),
+    },
+  };
+
+const isNational = FILTERS.nacional.test;
+const isAnimation = FILTERS.animacao.test;
+
+/**
+ * Release week: Thursday (when movies open in Brazil) to Wednesday. The
+ * Thursday on or before the date.
+ */
+function weekOf(date: string): string {
+  const weekday = new Date(`${date}T12:00:00Z`).getUTCDay();
+  return addDays(date, -((weekday - 4 + 7) % 7));
+}
+
+/** "2026-12-03" → "03/12". */
+const shortDate = (date: string) => `${date.slice(8)}/${date.slice(5, 7)}`;
+
+const monthName = (date: string) => MONTH_NAMES[Number(date.slice(5, 7)) - 1];
+
+/** One row of the CSV export, quoted for spreadsheets. */
+const csvRow = (cells: string[]) =>
+  cells.map((cell) => `"${cell.replace(/"/g, '""')}"`).join(';');
+
+/**
+ * Release board ("quadro de lançamentos"): one row per release week, one
+ * column per distributor, filtered by year, kind and title (all in the
+ * URL). Phones get the same weeks as a list.
  */
 export function CalendarApp() {
   const content = useAppStore((s) => s.content);
   const today = nowInSaoPaulo().date;
-  const thisMonth = today.slice(0, 7);
+  const thisWeek = weekOf(today);
 
   // Only movies the catalog gives a release date: without one, `releaseDate`
   // is just the first session (today for most of them), not a release
@@ -61,202 +102,369 @@ export function CalendarApp() {
       ),
     [content]
   );
-  const [firstMonth, lastMonth] = useMemo(() => {
-    const months = movies.map((m) => m.releaseDate.slice(0, 7));
-    return [
-      [thisMonth, ...months].sort()[0],
-      [thisMonth, ...months].sort().at(-1)!,
-    ];
-  }, [movies, thisMonth]);
+  const years = useMemo(
+    () => unique(movies.map((m) => m.releaseDate.slice(0, 4))).sort(),
+    [movies]
+  );
 
   const searchParams = useSearchParams();
-  const picked = searchParams.get('mes') ?? '';
-  const month =
-    /^\d{4}-\d{2}$/.test(picked) && picked >= firstMonth && picked <= lastMonth
-      ? picked
-      : thisMonth;
-  const goTo = (value: string) => setUrlParam('mes', value, thisMonth);
+  const pickedYear = searchParams.get('ano') ?? '';
+  const defaultYear = years.includes(today.slice(0, 4))
+    ? today.slice(0, 4)
+    : years[0] || today.slice(0, 4);
+  const year = years.includes(pickedYear) ? pickedYear : defaultYear;
+  const pickedFilter = searchParams.get('filtro') ?? '';
+  const filter = FILTERS[pickedFilter] ? pickedFilter : '';
+  const query = searchParams.get('q') ?? '';
 
-  // The month's releases by day, titles in alphabetical order
-  const byDay = useMemo(() => {
-    const days = new Map<string, Movie[]>();
-    for (const m of movies) {
-      if (!m.releaseDate.startsWith(month)) continue;
-      days.set(m.releaseDate, [...(days.get(m.releaseDate) ?? []), m]);
+  const shown = useMemo(() => {
+    const term = normalize(query.trim());
+    return movies.filter(
+      (m) =>
+        m.releaseDate.startsWith(year) &&
+        (!filter || FILTERS[filter].test(m)) &&
+        (!term ||
+          normalize(`${m.t} ${m.originalTitle} ${m.distLabel}`).includes(term))
+    );
+  }, [movies, year, filter, query]);
+
+  // Week → column → movies (alphabetical)
+  const weeks = useMemo(() => {
+    const byWeek = new Map<string, Map<ColumnKey, Movie[]>>();
+    for (const m of shown) {
+      const week = weekOf(m.releaseDate);
+      const columns = byWeek.get(week) ?? new Map<ColumnKey, Movie[]>();
+      const column = columnOf(m);
+      columns.set(column, [...(columns.get(column) ?? []), m]);
+      byWeek.set(week, columns);
     }
-    for (const list of days.values())
-      list.sort((a, b) => a.t.localeCompare(b.t, 'pt-BR'));
-    return days;
-  }, [movies, month]);
-  const releaseDays = [...byDay.keys()].sort();
+    for (const columns of byWeek.values())
+      for (const list of columns.values())
+        list.sort((a, b) => a.t.localeCompare(b.t, 'pt-BR'));
+    // The current week stays on the board (empty) while nothing narrows it
+    if (!filter && !query && thisWeek.startsWith(year) && !byWeek.has(thisWeek))
+      byWeek.set(thisWeek, new Map());
+    return [...byWeek.entries()].sort(([a], [b]) => a.localeCompare(b));
+  }, [shown, filter, query, thisWeek, year]);
 
-  const first = new Date(`${month}-01T12:00:00Z`);
-  const leading = first.getUTCDay();
-  const daysInMonth = new Date(
-    Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)
-  ).getUTCDate();
-  const cells = [
-    ...Array.from({ length: leading }, () => ''),
-    ...Array.from(
-      { length: daysInMonth },
-      (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`
-    ),
-  ];
+  // "A definir" only when some movie has no distributor
+  const columns = COLUMNS.filter(
+    (column) =>
+      column.key !== 'a-definir' ||
+      weeks.some(([, byColumn]) => byColumn.has('a-definir'))
+  );
 
-  const scrollToDay = (date: string) =>
-    document
-      .getElementById(dayAnchor(date))
-      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  /** Scrolls the visible board (table or list) to the current week. */
+  const scrollToThisWeek = () => {
+    for (const row of document.querySelectorAll<HTMLElement>(
+      `[data-week="${thisWeek}"]`
+    )) {
+      if (row.offsetParent)
+        row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  };
+  const goToThisWeek = () => {
+    if (year === thisWeek.slice(0, 4)) return scrollToThisWeek();
+    setUrlParam('ano', '', defaultYear);
+    // After the board of this year renders
+    setTimeout(scrollToThisWeek, 50);
+  };
 
-  const navButton =
-    'w-11 h-11 rounded-full border border-line grid place-items-center hover:border-lime/50 hover:text-lime transition-colors disabled:opacity-30 disabled:pointer-events-none';
+  const exportCsv = () => {
+    const lines = [
+      csvRow([
+        'Semana',
+        'Estreia',
+        'Filme',
+        'Título original',
+        'Distribuidora',
+        'País',
+        'Gênero',
+      ]),
+      ...weeks.flatMap(([week, byColumn]) =>
+        columns.flatMap((column) =>
+          (byColumn.get(column.key) ?? []).map((m) =>
+            csvRow([
+              shortDate(week),
+              shortDate(m.releaseDate),
+              m.t,
+              m.originalTitle || '',
+              m.distLabel,
+              m.country || '',
+              m.genre,
+            ])
+          )
+        )
+      ),
+    ];
+    // BOM: Excel reads the accents as UTF-8
+    const blob = new Blob(['﻿' + lines.join('\r\n')], {
+      type: 'text/csv;charset=utf-8',
+    });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `calendario-de-estreias-${year}.csv`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+  };
+
+  const total = shown.length;
+  const selectClass = `${inputClass} w-auto! min-w-[150px]`;
 
   return (
     <div className="page pt-[120px] max-sm:pt-[101px] pb-13 min-h-[65vh]">
-      <div className="w-[min(1220px,calc(100%-56px))] max-sm:w-[calc(100%-32px)] mx-auto">
-        <header className="mb-6">
+      <div className="w-[min(1440px,calc(100%-56px))] max-sm:w-[calc(100%-32px)] mx-auto">
+        <header className="mb-5">
           <p className="text-[11px] tracking-[0.17em] uppercase font-extrabold text-lime mb-2">
-            Estreias nos cinemas
+            Quadro de lançamentos
           </p>
           <h1 className="text-[48px] max-sm:text-[38px] -tracking-[0.05em] leading-[1.05] m-0">
-            Calendário de filmes
+            Calendário de estreias
           </h1>
         </header>
 
-        <section
-          aria-label="Calendário do mês"
-          className="border border-line rounded-app bg-surface p-6 max-sm:p-3.5"
+        <form
+          role="search"
+          className="flex flex-wrap items-center gap-2.5 mb-3"
+          onSubmit={(event) => event.preventDefault()}
         >
-          <div className="flex items-center justify-between gap-3 mb-5 max-sm:mb-4">
-            <button
-              type="button"
-              className={navButton}
-              aria-label="Mês anterior"
-              disabled={month <= firstMonth}
-              onClick={() => goTo(shiftMonth(month, -1))}
-            >
-              <Icon name="arrow" className="w-4 h-4 rotate-180" />
-            </button>
-            <div className="text-center">
-              <h2 className="text-[26px] max-sm:text-xl tracking-tight m-0">
-                {monthTitle(month)}
-              </h2>
-              <p className="text-[13px] text-muted m-0 mt-0.5">
-                {releaseDays.length
-                  ? `${[...byDay.values()].flat().length} estreias em ${releaseDays.length} ${releaseDays.length === 1 ? 'dia' : 'dias'}`
-                  : 'Nenhuma estreia neste mês'}
-                {month !== thisMonth && (
-                  <>
-                    {' · '}
-                    <button
-                      type="button"
-                      className="text-lime hover:underline"
-                      onClick={() => goTo(thisMonth)}
-                    >
-                      Voltar para hoje
-                    </button>
-                  </>
-                )}
-              </p>
-            </div>
-            <button
-              type="button"
-              className={navButton}
-              aria-label="Próximo mês"
-              disabled={month >= lastMonth}
-              onClick={() => goTo(shiftMonth(month, 1))}
-            >
-              <Icon name="arrow" className="w-4 h-4" />
-            </button>
-          </div>
-
-          <div className="grid grid-cols-7 gap-1.5 max-sm:gap-1">
-            {WEEKDAYS.map((weekday) => (
-              <div
-                key={weekday}
-                className="text-center text-[11px] uppercase tracking-[0.12em] font-bold text-faint pb-1"
-              >
-                {weekday}
-              </div>
-            ))}
-            {cells.map((date, index) => {
-              if (!date) return <div key={`blank-${index}`} />;
-              const releases = byDay.get(date) ?? [];
-              const isToday = date === today;
-              const dayNumber = Number(date.slice(8));
-              const base = `min-h-[92px] max-sm:min-h-[48px] rounded-xl p-2 max-sm:p-1 text-left flex flex-col ${
-                isToday ? 'ring-2 ring-lime' : ''
-              }`;
-              if (!releases.length)
-                return (
-                  <div
-                    key={date}
-                    className={`${base} border border-line/50 text-faint`}
-                  >
-                    <span className="text-sm max-sm:text-xs max-sm:text-center">
-                      {dayNumber}
-                    </span>
-                  </div>
-                );
-              return (
-                <button
-                  key={date}
-                  type="button"
-                  onClick={() => scrollToDay(date)}
-                  aria-label={`${dayTitle(date)}: ${releases.length} ${releases.length === 1 ? 'estreia' : 'estreias'}`}
-                  className={`${base} border border-lime/35 bg-lime-soft hover:border-lime transition-colors`}
-                >
-                  <span className="text-sm font-bold text-lime max-sm:text-xs max-sm:text-center">
-                    {dayNumber}
-                  </span>
-                  {/* Titles on wide screens, a count on phones */}
-                  <span className="mt-1 grid gap-0.5 min-w-0 max-sm:hidden">
-                    {releases.slice(0, 2).map((m) => (
-                      <span
-                        key={m.id}
-                        className="text-[11px] leading-tight truncate text-[#dce3dc]"
-                      >
-                        {m.t}
-                      </span>
-                    ))}
-                    {releases.length > 2 && (
-                      <span className="text-[11px] text-muted">
-                        +{releases.length - 2}{' '}
-                        {releases.length - 2 === 1 ? 'filme' : 'filmes'}
-                      </span>
-                    )}
-                  </span>
-                  <span className="hidden max-sm:block mt-auto text-center text-[10px] font-bold text-lime">
-                    {releases.length}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        {releaseDays.map((date) => (
-          <section
-            key={date}
-            id={dayAnchor(date)}
-            className="pt-10 scroll-mt-[96px]"
+          <label className="sr-only" htmlFor="calendar-year">
+            Ano
+          </label>
+          <select
+            id="calendar-year"
+            className={selectClass}
+            value={year}
+            onChange={(event) =>
+              setUrlParam('ano', event.target.value, defaultYear)
+            }
           >
-            <h2 className="text-[26px] max-sm:text-[22px] tracking-tight m-0 mb-4">
-              {dayTitle(date)}
-              {date === today && (
-                <span className="ml-2 align-middle text-[11px] uppercase tracking-[0.12em] font-extrabold text-lime">
-                  Hoje
-                </span>
-              )}
-            </h2>
-            <div className="grid grid-cols-6 max-lg:grid-cols-5 max-md:grid-cols-4 max-sm:grid-cols-2 gap-x-4 gap-y-6">
-              {byDay.get(date)!.map((m) => (
-                <MovieCard key={m.id} m={m} />
-              ))}
-            </div>
-          </section>
-        ))}
+            {years.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
+          <label className="sr-only" htmlFor="calendar-filter">
+            Filtro
+          </label>
+          <select
+            id="calendar-filter"
+            className={selectClass}
+            value={filter}
+            onChange={(event) => setUrlParam('filtro', event.target.value)}
+          >
+            <option value="">Todos os filmes</option>
+            {Object.entries(FILTERS).map(([key, option]) => (
+              <option key={key} value={key}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+          <label className="sr-only" htmlFor="calendar-search">
+            Buscar
+          </label>
+          <input
+            id="calendar-search"
+            type="search"
+            className={`${inputClass} flex-1 min-w-[180px] max-w-[320px] max-sm:max-w-none`}
+            placeholder="Buscar filme ou distribuidora"
+            value={query}
+            onChange={(event) => setUrlParam('q', event.target.value)}
+          />
+          <div className="flex gap-2 ml-auto max-sm:ml-0 max-sm:w-full">
+            <button
+              type="button"
+              onClick={goToThisWeek}
+              className="min-h-11 px-4 rounded-full border border-lime/40 text-lime text-sm font-bold inline-flex items-center gap-2 hover:bg-lime-soft transition-colors max-sm:flex-1 max-sm:justify-center"
+            >
+              <Icon name="clock" className="w-4 h-4" /> Semana atual
+            </button>
+            <button
+              type="button"
+              onClick={exportCsv}
+              disabled={!total}
+              className="min-h-11 px-4 rounded-full border border-line text-sm font-bold inline-flex items-center gap-2 hover:border-lime/50 transition-colors disabled:opacity-40 max-sm:flex-1 max-sm:justify-center"
+            >
+              Exportar planilha
+            </button>
+          </div>
+        </form>
+
+        <p className="text-[13px] text-muted mb-4">
+          {total
+            ? `${total} ${total === 1 ? 'estreia' : 'estreias'} em ${year} · semanas de quinta a quarta.`
+            : 'Nenhuma estreia encontrada com esses filtros.'}
+        </p>
+
+        {/* Wide screens: the board, scrolling inside with the header row and
+            the week column pinned */}
+        <div className="max-md:hidden border border-line rounded-app overflow-auto max-h-[calc(100dvh-170px)] bg-surface">
+          <table className="border-separate border-spacing-0 w-full min-w-[1180px] text-left">
+            <thead>
+              <tr>
+                <th
+                  scope="col"
+                  className="sticky top-0 left-0 z-30 bg-lime text-[#081004] text-xs uppercase tracking-[0.1em] font-extrabold px-3 py-3 w-[104px]"
+                >
+                  Estreia
+                </th>
+                {columns.map((column) => (
+                  <th
+                    key={column.key}
+                    scope="col"
+                    className="sticky top-0 z-20 bg-surface2 border-b border-line text-[11px] uppercase tracking-[0.1em] font-extrabold text-[#dce3dc] px-2.5 py-3 text-center"
+                  >
+                    {MAIN_KEYS.has(column.key) ? (
+                      <Link
+                        href={`/distribuidora/${column.key}`}
+                        className="hover:text-lime"
+                      >
+                        {column.label}
+                      </Link>
+                    ) : (
+                      column.label
+                    )}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {weeks.map(([week, byColumn]) => {
+                const current = week === thisWeek;
+                return (
+                  <tr key={week} data-week={week}>
+                    <th
+                      scope="row"
+                      className={`sticky left-0 z-10 align-top px-3 py-3 border-b border-line ${
+                        current ? 'bg-[#1a2a10]' : 'bg-surface'
+                      }`}
+                    >
+                      <span className="block text-[34px] leading-none font-extrabold tabular-nums -tracking-[0.04em]">
+                        {week.slice(8)}
+                      </span>
+                      <span className="block text-xs text-muted mt-1">
+                        {monthName(week)}
+                      </span>
+                      {current && (
+                        <span className="block mt-1.5 text-[10px] uppercase tracking-[0.12em] font-extrabold text-lime">
+                          Semana atual
+                        </span>
+                      )}
+                    </th>
+                    {columns.map((column) => (
+                      <td
+                        key={column.key}
+                        className={`align-top border-b border-l border-line/60 px-2.5 py-3 min-w-[104px] ${
+                          current ? 'bg-lime-soft' : ''
+                        }`}
+                      >
+                        <div className="grid gap-3">
+                          {(byColumn.get(column.key) ?? []).map((m) => (
+                            <BoardEntry key={m.id} m={m} week={week} />
+                          ))}
+                        </div>
+                      </td>
+                    ))}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Phones: the same weeks as a list */}
+        <div className="md:hidden grid gap-4">
+          {weeks.map(([week, byColumn]) => {
+            const current = week === thisWeek;
+            const list = columns.flatMap((column) =>
+              (byColumn.get(column.key) ?? []).map((m) => ({ m, column }))
+            );
+            return (
+              <section
+                key={week}
+                data-week={week}
+                className={`border rounded-2xl p-4 scroll-mt-[96px] ${
+                  current
+                    ? 'border-lime/50 bg-lime-soft'
+                    : 'border-line bg-surface'
+                }`}
+              >
+                <h2 className="flex items-baseline gap-2 m-0 mb-3">
+                  <span className="text-[28px] leading-none font-extrabold tabular-nums">
+                    {week.slice(8)}
+                  </span>
+                  <span className="text-sm text-muted">{monthName(week)}</span>
+                  {current && (
+                    <span className="ml-auto text-[10px] uppercase tracking-[0.12em] font-extrabold text-lime">
+                      Semana atual
+                    </span>
+                  )}
+                </h2>
+                {list.length ? (
+                  <ul className="m-0 p-0 list-none grid gap-3">
+                    {list.map(({ m, column }) => (
+                      <li key={m.id} className="border-t border-line/60 pt-3">
+                        <BoardEntry m={m} week={week} />
+                        <span className="block text-[11px] uppercase tracking-[0.1em] font-bold text-faint mt-1">
+                          {column.key === 'independentes'
+                            ? m.distLabel
+                            : column.key === 'a-definir'
+                              ? 'Distribuidora a definir'
+                              : column.label}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="m-0 text-sm text-muted">
+                    Sem estreias nesta semana.
+                  </p>
+                )}
+              </section>
+            );
+          })}
+        </div>
       </div>
+    </div>
+  );
+}
+
+/** A release on the board: title, original title, date when off-Thursday, tags. */
+function BoardEntry({ m, week }: { m: Movie; week: string }) {
+  const tags = [
+    isNational(m) && 'Nacional',
+    isAnimation(m) && 'Animação',
+  ].filter(Boolean) as string[];
+  return (
+    <div className="min-w-0">
+      <Link
+        href={movieHref(m.id)}
+        className="block text-[13px] font-bold leading-snug text-[#eef2ee] hover:text-lime transition-colors"
+      >
+        {/* Opens on another day of the week (a special screening) */}
+        {m.releaseDate !== week && (
+          <span className="text-lime">({shortDate(m.releaseDate)}) </span>
+        )}
+        {m.t}
+      </Link>
+      {m.originalTitle && (
+        <span className="block text-[11px] text-muted leading-snug mt-0.5">
+          ({m.originalTitle})
+        </span>
+      )}
+      {tags.length > 0 && (
+        <span className="flex flex-wrap gap-1 mt-1">
+          {tags.map((tag) => (
+            <span
+              key={tag}
+              className="text-[10px] font-bold uppercase tracking-[0.08em] text-lime bg-lime-soft rounded px-1.5 py-0.5"
+            >
+              {tag}
+            </span>
+          ))}
+        </span>
+      )}
     </div>
   );
 }
