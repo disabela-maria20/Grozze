@@ -5,6 +5,7 @@ import {
   type ApiCinemaResponse,
   catalogGet,
   type ApiCinemasResponse,
+  type ApiCitiesResponse,
 } from '@/shared/api';
 
 /** Trimmed string; '' for null/undefined. */
@@ -46,4 +47,21 @@ export async function getCinema(id: string): Promise<Cinema | null> {
 export async function getCinemas(): Promise<Cinema[]> {
   const res = await catalogGet<ApiCinemasResponse>('/cinemas');
   return (res?.cinemas || []).map(toCinema);
+}
+
+/** A city the catalog knows, used to look up its id (`cityIdOf`). */
+export interface City {
+  id: string;
+  name: string;
+  uf: string;
+}
+
+/** `GET /api/cities` — every city of the catalog. */
+export async function getCities(): Promise<City[]> {
+  const res = await catalogGet<ApiCitiesResponse>('/cities');
+  return (res?.cities || []).map((c) => ({
+    id: String(c.id),
+    name: text(c.name),
+    uf: text(c.state_code).toUpperCase(),
+  }));
 }

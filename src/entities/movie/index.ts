@@ -9,3 +9,4 @@ export * from './useMovieOverridesQuery';
 export * from './useMovieShowtimesQuery';
 export * from './seo';
 export * from './useCityProgramQuery';
+export * from './useTopWeekQuery';

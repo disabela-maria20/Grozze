@@ -172,6 +172,35 @@ export function nearestCinema(coords: {
   return nearest;
 }
 
+/** City used when the user hasn't picked one: the biggest market. */
+export const DEFAULT_CITY = { city: 'São Paulo', uf: 'SP' };
+
+/**
+ * The user's city as a name and state: the one picked, or with only the
+ * browser geolocation, the city of the nearest cinema.
+ */
+export function locationCity(
+  location: LocationState
+): { city: string; uf: string } | null {
+  if (location.city && location.uf)
+    return { city: location.city, uf: location.uf };
+  const near = location.coords && nearestCinema(location.coords);
+  return near ? { city: near.city, uf: near.uf } : null;
+}
+
+/** Catalog id of a city (`GET /api/cities`), ignoring case and accents. */
+export function cityIdOf(
+  cities: { id: string; name: string; uf: string }[],
+  place: { city: string; uf: string }
+): string | null {
+  const name = normalize(place.city);
+  const uf = normalize(place.uf);
+  return (
+    cities.find((c) => normalize(c.name) === name && normalize(c.uf) === uf)
+      ?.id ?? null
+  );
+}
+
 /** Another city with cinemas, as offered by "Explorar cidades próximas". */
 export interface NearbyCity {
   uf: string;

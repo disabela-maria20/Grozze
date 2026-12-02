@@ -4,7 +4,13 @@ import Link from 'next/link';
 import { useAppStore, useIsSaved } from '@/shared/store';
 import { allCinemas, hasLocation } from '@/entities/cinema';
 import { useHomeBannersQuery } from '@/entities/banner';
-import { movie, type Movie, useCityProgram } from '@/entities/movie';
+import {
+  movie,
+  type Movie,
+  useCityProgram,
+  useTopWeek,
+} from '@/entities/movie';
+import { dateLabel } from '@/shared/lib/date';
 import { useAccountAction } from '@/features/account';
 import { MovieSection, NearbyCitiesCta } from '@/features/movies';
 import { NewsSection, useNewsListQuery } from '@/features/news';
@@ -22,10 +28,20 @@ export function HomeApp() {
   const banners = useHomeBannersQuery();
   const cityProgram = useCityProgram();
   const located = useAppStore((s) => hasLocation(s.location));
+  const topWeek = useTopWeek();
 
   // One movie per section (see `homeSections` for the rules), only the
   // ones playing in the user's city once its program is in
-  const sections = homeSections(content, cityProgram.movieIds);
+  const sections = homeSections(
+    content,
+    cityProgram.movieIds,
+    topWeek.data?.movies
+  );
+  // "26 nov a 2 dez" (the ranking's week)
+  const week =
+    topWeek.data?.start && topWeek.data.end
+      ? `${dateLabel(topWeek.data.start)} a ${dateLabel(topWeek.data.end)}`
+      : '';
   // Admin-picked slides (skipping movies no longer in the catalog); none = the rules' pick
   const pickedBanners = (banners.data?.movieIds ?? [])
     .map((id) => movie(id, content))
@@ -130,13 +146,23 @@ export function HomeApp() {
         morePath="/filmes?status=presale"
         id="presale"
       />
+      {/* The box-office ranking; without one, honest about the fallback */}
       <MovieSection
-        title="Top 10"
-        eyebrow="Na sua cidade"
+        title={sections.top10Ranked ? 'Top 10 da semana' : 'Estreias recentes'}
+        eyebrow={
+          sections.top10Ranked
+            ? `Mais vistos em ${topWeek.data?.city || topWeek.place.city}`
+            : 'Nos cinemas'
+        }
+        note={
+          sections.top10Ranked
+            ? `Por público nas bilheterias${week ? `, de ${week}` : ''}.`
+            : undefined
+        }
         list={sections.top10}
-        rank
+        rank={sections.top10Ranked}
         id="top10"
-        loading={cityProgram.loading}
+        loading={cityProgram.loading || topWeek.loading}
       />
       <MovieSection
         title="Ainda dá tempo"

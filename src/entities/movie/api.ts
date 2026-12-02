@@ -12,6 +12,7 @@ import {
   type ApiCinemaResponse,
   type ApiShowtimeRoom,
   type ApiShowtimesResponse,
+  type ApiTopWeekResponse,
 } from '@/shared/api';
 import {
   type Cinema,
@@ -120,6 +121,37 @@ export function toMovie(m: ApiMovie): Movie {
 export async function getMovies(): Promise<Movie[]> {
   const res = await catalogGet<ApiMoviesResponse>('/movies');
   return (res?.movies || []).map(toMovie);
+}
+
+/** The week's most watched movies in a city (box-office audience). */
+export interface TopWeek {
+  /** City name, as the catalog spells it. */
+  city: string;
+  /** "YYYY-MM-DD"; '' when the catalog has no week yet. */
+  start: string;
+  end: string;
+  /** Most watched first. */
+  movies: Movie[];
+}
+
+/**
+ * `GET /api/movies/top-week?city_id=` — the week's ranking in a city;
+ * `null` when the city is unknown. Movies without an audience are left out.
+ */
+export async function getTopWeek(cityId: string): Promise<TopWeek | null> {
+  if (!/^\d+$/.test(cityId)) return null;
+  const res = await catalogGet<ApiTopWeekResponse>(
+    `/movies/top-week?city_id=${cityId}`
+  );
+  if (!res) return null;
+  return {
+    city: res.city?.name?.trim() || '',
+    start: day(res.week?.start_date),
+    end: day(res.week?.end_date),
+    movies: (res.movies || [])
+      .filter((m) => (m.audience ?? 0) > 0)
+      .map(toMovie),
+  };
 }
 
 /** A coming-soon entry in the `/movies` shape, so `toMovie` maps it. */

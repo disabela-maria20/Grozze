@@ -1,4 +1,4 @@
-import { type Movie, allMovies, status } from '@/entities/movie';
+import { type Movie, allMovies, movie, status } from '@/entities/movie';
 import { addDays, nowInSaoPaulo, validDate } from '@/shared/lib/date';
 import type { ContentState } from '@/shared/lib/types';
 
@@ -29,8 +29,10 @@ export interface HomeSections {
   nearby: Movie[];
   /** "Venda antecipada · Pré-venda" */
   presale: Movie[];
-  /** "Na sua cidade · Top 10" */
+  /** "Top 10": the week's ranking, or the newest releases without one */
   top10: Movie[];
+  /** `top10` is the box-office ranking (not the newest-releases fallback). */
+  top10Ranked: boolean;
   /** "Ainda dá tempo" */
   lastChance: Movie[];
   /** "Próximas estreias · O que vem aí" */
@@ -66,7 +68,8 @@ const atLeast = (list: Movie[], min: number) =>
  * sessions somewhere in Brazil (per-city counts would mean downloading every
  * movie's showtimes), so the rules use release dates:
  *
- * - Top 10: the newest releases in theaters (they get the most screens).
+ * - Top 10: the week's most watched movies in the city (`ranking`, from
+ *   the box office); without a ranking, the newest releases in theaters.
  * - Pré-venda: sessions on sale, release within the next 7 days.
  * - Ainda dá tempo: in theaters for 4 to 16 weeks, oldest first.
  * - Perto de você: the other movies in theaters, posters and newest first.
@@ -81,7 +84,8 @@ const atLeast = (list: Movie[], min: number) =>
  */
 export function homeSections(
   overrides?: ContentState | null,
-  cityMovieIds?: Set<string> | null
+  cityMovieIds?: Set<string> | null,
+  ranking?: Movie[] | null
 ): HomeSections {
   const today = nowInSaoPaulo().date;
   const movies = allMovies(overrides).filter(
@@ -96,15 +100,23 @@ export function homeSections(
 
   const inTheaters = movies.filter((m) => status(m) === 'now');
 
-  const top10 = atLeast(
-    take(
-      inTheaters
-        .filter((m) => validDate(m.releaseDate))
-        .sort((a, b) => newestFirst(a, b) || posterFirst(a, b)),
-      LIMITS.top10
-    ),
-    TOP10_MIN_MOVIES
-  );
+  // Ranked movies the catalog knows (with the CMS edits), so cards link to
+  // a page; the ranking is already the city's, no further filter
+  const ranked = (ranking ?? [])
+    .map((m) => movie(m.id, overrides))
+    .filter((m): m is Movie => !!m);
+  const top10Ranked = ranked.length >= TOP10_MIN_MOVIES;
+  const top10 = top10Ranked
+    ? take(ranked, LIMITS.top10)
+    : atLeast(
+        take(
+          inTheaters
+            .filter((m) => validDate(m.releaseDate))
+            .sort((a, b) => newestFirst(a, b) || posterFirst(a, b)),
+          LIMITS.top10
+        ),
+        TOP10_MIN_MOVIES
+      );
 
   const presale = atLeast(
     take(
@@ -162,5 +174,5 @@ export function homeSections(
     ...heroPool.filter((m) => !m.backdrop),
   ].slice(0, LIMITS.hero);
 
-  return { nearby, presale, top10, lastChance, comingSoon, hero };
+  return { nearby, presale, top10, top10Ranked, lastChance, comingSoon, hero };
 }

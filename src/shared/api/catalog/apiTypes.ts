@@ -142,3 +142,29 @@ export interface ApiShowtimesResponse {
   movie: ApiMovie;
   showtimes: ApiShowtimeDay[];
 }
+
+/** A city of `GET /api/cities` (with cinemas or not). */
+export interface ApiCity {
+  id: number;
+  name: string;
+  state_code: string;
+  ibge_code: string | null;
+}
+
+export interface ApiCitiesResponse {
+  cities: ApiCity[];
+}
+
+/** A movie of the week's ranking, with its box-office audience. */
+export interface ApiTopWeekMovie extends ApiMovie {
+  audience: number | null;
+}
+
+/** `GET /api/movies/top-week?city_id=` — most watched movies of the week. */
+export interface ApiTopWeekResponse {
+  city: { id: number; name: string; state_code: string };
+  /** Dates as "YYYY-MM-DD". */
+  week: { id: number; start_date: string; end_date: string } | null;
+  /** Most watched first. */
+  movies: ApiTopWeekMovie[];
+}
