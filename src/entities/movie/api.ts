@@ -319,19 +319,15 @@ export async function getCinemaShowtimes(id: string): Promise<{
 }
 
 /**
- * `GET /api/movies/showtimes/{id}`, or the date + cinema variant when both
- * are given. Empty when the movie doesn't exist. The full response is
- * nationwide (several MB), so callers filter by location.
+ * `GET /api/movies/showtimes/{id}`. Empty when the movie doesn't exist. The
+ * response is nationwide (several MB), so callers filter by location; one
+ * cinema's sessions come from its program (`getCinemaShowtimes`) instead.
  */
 export async function getMovieShowtimes(
-  id: string,
-  only?: { date: string; cinemaId: string }
+  id: string
 ): Promise<{ rows: Showtime[]; cinemas: Cinema[] }> {
   if (!/^\d+$/.test(id)) return { rows: [], cinemas: [] };
-  const path = only
-    ? `/movies/showtimes/${id}/date/${only.date}/cinema/${only.cinemaId}`
-    : `/movies/showtimes/${id}`;
-  const res = await catalogGet<ApiShowtimesResponse>(path);
+  const res = await catalogGet<ApiShowtimesResponse>(`/movies/showtimes/${id}`);
   return res ? toShowtimes(res) : { rows: [], cinemas: [] };
 }
 

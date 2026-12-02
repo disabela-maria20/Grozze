@@ -14,6 +14,53 @@ export const FEW_CITY_MOVIES = 8;
 const catalogMovieIds = (program: CityProgram) =>
   new Set(Object.keys(program.movies).filter(hasSessions));
 
+/**
+ * The last city program fetched, kept in the browser: a city takes seconds
+ * to load when the catalog is cold (one request per cinema), so the next
+ * visit shows it at once and refreshes it in the background. One city only
+ * (the user's), like the location it comes from.
+ */
+const SAVED_KEY = 'grozze-city-program';
+/** Older saved programs aren't shown (sessions change during the day). */
+const SAVED_MAX_AGE_MS = 6 * 60 * 60 * 1000;
+
+interface SavedProgram {
+  key: string;
+  at: number;
+  program: CityProgram;
+}
+
+const savedKey = (uf: string, city: string) => `${uf}|${city}`;
+
+function readSaved(uf: string, city: string): SavedProgram | undefined {
+  try {
+    const saved = JSON.parse(
+      localStorage.getItem(SAVED_KEY) || 'null'
+    ) as SavedProgram | null;
+    if (
+      saved?.key === savedKey(uf, city) &&
+      Date.now() - saved.at < SAVED_MAX_AGE_MS
+    )
+      return saved;
+  } catch {
+    // Blocked or corrupt storage: load from the network
+  }
+  return undefined;
+}
+
+function save(uf: string, city: string, program: CityProgram) {
+  try {
+    const saved: SavedProgram = {
+      key: savedKey(uf, city),
+      at: Date.now(),
+      program,
+    };
+    localStorage.setItem(SAVED_KEY, JSON.stringify(saved));
+  } catch {
+    // Full or blocked storage: nothing to keep
+  }
+}
+
 const fetchCityProgram = async (
   uf: string,
   city: string
@@ -21,17 +68,31 @@ const fetchCityProgram = async (
   const params = new URLSearchParams({ uf, city });
   const res = await fetch(`/api/city-program/?${params}`);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return res.json();
+  const program: CityProgram = await res.json();
+  // Only the user's city (the nearby-cities dialog loads others)
+  const { location } = useAppStore.getState();
+  if (location.uf === uf && location.city === city) save(uf, city, program);
+  return program;
 };
 
-/** Query for one city's movies (see `/api/city-program`), as a Set of ids. */
-export function cityProgramQuery(uf: string, city: string) {
+/**
+ * The query options every user of a city's program shares (one request
+ * serves the lists and "Começando agora"), starting from the saved copy.
+ */
+function cityProgramBase(uf: string, city: string) {
   return {
     queryKey: ['city-program', uf, city],
     queryFn: () => fetchCityProgram(uf, city),
-    select: catalogMovieIds,
+    initialData: () => readSaved(uf, city)?.program,
+    // Its age, so a saved copy is refreshed right away
+    initialDataUpdatedAt: () => readSaved(uf, city)?.at,
     staleTime: CATALOG_CACHE_SECONDS * 1000,
   };
+}
+
+/** Query for one city's movies (see `/api/city-program`), as a Set of ids. */
+export function cityProgramQuery(uf: string, city: string) {
+  return { ...cityProgramBase(uf, city), select: catalogMovieIds };
 }
 
 /** Sessions of the city starting within the next hour. */
@@ -42,9 +103,7 @@ export function useStartingSessions() {
   const uf = useAppStore((s) => s.location.uf) ?? '';
   const city = useAppStore((s) => s.location.city) ?? '';
   return useQuery({
-    // Same cache entry as the lists: one request serves both
-    queryKey: ['city-program', uf, city],
-    queryFn: () => fetchCityProgram(uf, city),
+    ...cityProgramBase(uf, city),
     select: (program: CityProgram): StartingSession[] => {
       const { hour, minute } = nowInSaoPaulo();
       const now = Number(hour) * 60 + Number(minute);
@@ -54,7 +113,6 @@ export function useStartingSessions() {
         return at >= now && at - now <= STARTING_WITHIN_MINUTES;
       });
     },
-    staleTime: CATALOG_CACHE_SECONDS * 1000,
     enabled: !!(uf && city),
   });
 }

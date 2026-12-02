@@ -5,22 +5,15 @@ import { registerCinemas } from '@/entities/cinema';
 import { CATALOG_CACHE_SECONDS } from '@/shared/api';
 import { getMovieShowtimes } from './api';
 
-/** One cinema on one day (`/api/movies/showtimes/{id}/date/{date}/cinema/{cinemaId}`). */
-export interface ShowtimesScope {
-  date: string;
-  cinemaId: string;
-}
-
 /**
- * Query options for a movie's sessions, shared by every screen that asks
- * for them (movie program, session dialog, cinema page), so one cache
- * serves all. Nationwide by default, or one cinema on one day with `only`.
+ * Query options for a movie's nationwide sessions, shared by every screen
+ * that asks for them, so one cache serves all.
  */
-export function movieShowtimesQuery(movieId: string, only?: ShowtimesScope) {
+export function movieShowtimesQuery(movieId: string) {
   return {
-    queryKey: ['catalog', 'showtimes', movieId, only?.date, only?.cinemaId],
+    queryKey: ['catalog', 'showtimes', movieId],
     queryFn: async () => {
-      const { rows, cinemas } = await getMovieShowtimes(movieId, only);
+      const { rows, cinemas } = await getMovieShowtimes(movieId);
       registerCinemas(cinemas);
       return rows;
     },
@@ -28,17 +21,7 @@ export function movieShowtimesQuery(movieId: string, only?: ShowtimesScope) {
   };
 }
 
-/**
- * Upcoming sessions of one movie: nationwide by default (filter them by
- * location), or just one cinema on one day when `only` is given. `only:
- * null` keeps the query idle.
- */
-export function useMovieShowtimesQuery(
-  movieId: string,
-  only?: ShowtimesScope | null
-) {
-  return useQuery({
-    ...movieShowtimesQuery(movieId, only ?? undefined),
-    enabled: only !== null,
-  });
+/** Upcoming sessions of one movie, nationwide (filter them by location). */
+export function useMovieShowtimesQuery(movieId: string) {
+  return useQuery(movieShowtimesQuery(movieId));
 }

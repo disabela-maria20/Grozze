@@ -162,7 +162,10 @@ export function HomeApp() {
         list={sections.top10}
         rank={sections.top10Ranked}
         id="top10"
-        loading={cityProgram.loading || topWeek.loading}
+        // The ranking is already the city's: it doesn't wait for the city program
+        loading={
+          topWeek.loading || (!sections.top10Ranked && cityProgram.loading)
+        }
       />
       <MovieSection
         title="Ainda dá tempo"

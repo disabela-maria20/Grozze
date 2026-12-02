@@ -2,24 +2,21 @@
 
 import { cinema } from '@/entities/cinema';
 import { dateLabel } from '@/shared/lib/date';
-import { movie, useMovieShowtimesQuery } from '@/entities/movie';
+import { movie, useCinemaProgram } from '@/entities/movie';
 import { useAppStore } from '@/shared/store';
 import { MoviePoster } from '../components';
 import { FilmLoader, Icon, LinkButton } from '@/shared/ui';
 
 export function SessionDialog({ sessionId }: { sessionId: string }) {
   const content = useAppStore((s) => s.content);
-  // Session ids are "movie|cinema|date|room|time" (see `toShowtimes`), so
-  // only that cinema's day is fetched
-  const [movieId = '', cinemaId = '', date = ''] = String(
-    sessionId || ''
-  ).split('|');
-  const { data, isPending } = useMovieShowtimesQuery(movieId, {
-    date,
-    cinemaId,
-  });
-  if (isPending) return <FilmLoader label="Carregando sessão…" compact />;
-  const session = data?.find((item) => item.id === sessionId);
+  // Session ids are "movie|cinema|date|room|time" (see `sessionRows`): the
+  // session is found in that cinema's program, shared with the cinema page
+  // and the city lists (no extra request to the catalog per session)
+  const cinemaId = String(sessionId || '').split('|')[1] ?? '';
+  const { data, isPending } = useCinemaProgram(cinemaId);
+  if (isPending && cinemaId)
+    return <FilmLoader label="Carregando sessão…" compact />;
+  const session = data?.rows.find((item) => item.id === sessionId);
   const film = session && movie(session.movie, content);
   if (!session || !film) return <p>Essa sessão não está disponível.</p>;
   const theater = cinema(session.theater);
