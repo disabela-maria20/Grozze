@@ -1,3 +1,4 @@
+export * from './components/CalendarApp';
 export * from './components/CatalogApp';
 export * from './components/ComingSoonApp';
 export * from './components/MovieCard';
