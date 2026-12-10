@@ -7,6 +7,7 @@ import { NAV, SECONDARY_NAV, pathFor } from '../lib';
 import { activeRootFromPath } from '@/shared/lib/route';
 import { useAccountAction, Avatar } from '@/features/account';
 import { TextLink, Icon } from '@/shared/ui';
+import { locationLabel } from '@/shared/lib/location';
 
 /** Shared look of the links and buttons in the secondary (lower) menu list. */
 const SECONDARY_ITEM_CLASS =
@@ -52,7 +53,7 @@ export function MenuDialog() {
           className="min-h-[46px] flex items-center gap-2 text-left border-0 bg-transparent text-[#cad5cc] px-3 rounded-[10px] text-[17px]"
         >
           <Icon name="pin" className="w-[18px] h-[18px]" />{' '}
-          {location.label || 'Escolher cidade'}
+          {locationLabel(location) || 'Escolher cidade'}
         </button>
       </nav>
       <nav className="grid gap-1 border-t border-line mt-5 pt-3.5">

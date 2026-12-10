@@ -76,7 +76,7 @@ export interface LocationState {
   mode: 'manual' | 'geolocation';
   /** Cinemas are matched by city + state (see `inLocation`). */
   city?: string;
-  /** State abbreviation ("SP"), as the catalog stores it. Never shown. */
+  /** State abbreviation ("SP"), as the catalog stores it. Shown next to the city ("São Paulo - SP"). */
   uf?: string;
   coords?: { lat: number; lng: number };
 }

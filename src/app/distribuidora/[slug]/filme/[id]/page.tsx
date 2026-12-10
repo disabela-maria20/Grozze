@@ -2,7 +2,11 @@ import type { Metadata } from 'next';
 import { CatalogGate } from '@/entities/catalog';
 import { ClientOnly } from '@/shared/ui';
 import { MoviePage } from '@/features/movies';
-import { getMovieForSeo, moviePageMetadata } from '@/entities/movie';
+import {
+  getMovieForSeo,
+  moviePageMetadata,
+  PrefetchMovieShowtimes,
+} from '@/entities/movie';
 
 /**
  * Rendered on the first visit and then served from cache, refreshed at most
@@ -33,6 +37,7 @@ export default async function Page({
   const { slug, id } = await params;
   return (
     <ClientOnly>
+      <PrefetchMovieShowtimes movieId={id} />
       <CatalogGate>
         <MoviePage id={id} scope={slug} />
       </CatalogGate>

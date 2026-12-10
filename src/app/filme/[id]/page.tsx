@@ -6,6 +6,7 @@ import {
   getMovieForSeo,
   movieJsonLd,
   moviePageMetadata,
+  PrefetchMovieShowtimes,
 } from '@/entities/movie';
 
 /**
@@ -38,6 +39,8 @@ export default async function Page({
     <>
       {movie && <JsonLd data={movieJsonLd(movie, `/filme/${id}`)} />}
       <ClientOnly>
+        {/* Sessions load alongside the catalog, not after it */}
+        <PrefetchMovieShowtimes movieId={id} />
         <CatalogGate>
           <MoviePage id={id} />
         </CatalogGate>

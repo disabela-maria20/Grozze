@@ -7,7 +7,7 @@ import { useAppStore } from '@/shared/store';
 import { MovieMeta } from './MovieMeta';
 import { Icon, TextLink } from '@/shared/ui';
 import { SaveButton } from './SaveButton';
-import { RemoteImage } from '@/shared/ui';
+import { HeroBackdrop } from '@/shared/ui';
 
 /** One label/value pair of the expanded movie details list. */
 function HeroDetail({ term, children }: { term: string; children: ReactNode }) {
@@ -45,25 +45,7 @@ export function MovieHero({ m, path }: { m: Movie; path: string }) {
       className="hero movie-hero relative isolate bg-[#09110d] overflow-hidden"
       data-movie={m.id}
     >
-      <div
-        className="absolute inset-0 -z-20 bg-cover bg-[center_28%] opacity-85"
-        style={{
-          background: `radial-gradient(circle at 75% 20%, ${m.colors?.[0] || '#294630'}, #06110a)`,
-        }}
-      >
-        {m.backdrop && (
-          <RemoteImage
-            src={m.backdrop}
-            alt=""
-            fill
-            sizes="100vw"
-            preload
-            fetchPriority="high"
-            draggable={false}
-            className="object-cover object-[center_28%]"
-          />
-        )}
-      </div>
+      <HeroBackdrop src={m.backdrop} fallbackColor={m.colors?.[0]} priority />
       <div
         className="absolute inset-0 -z-10"
         style={{

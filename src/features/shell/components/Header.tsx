@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useAppStore } from '@/shared/store';
 import { NAV, pathFor } from '../lib';
 import { activeRootFromPath, scopeFromPath } from '@/shared/lib/route';
+import { locationLabel } from '@/shared/lib/location';
 import { useAccountAction, Avatar } from '@/features/account';
 import { DISTRIBUTORS } from '@/entities/distributor';
 import { Icon } from '@/shared/ui';
@@ -119,7 +120,7 @@ export function Header() {
             <span className="w-2 h-2 rounded-full bg-lime shadow-[0_0_0_4px_var(--color-lime-soft)] max-sm:hidden" />
             <Icon name="pin" className="max-sm:w-5 max-sm:h-5" />
             <span className="max-[1160px]:hidden max-sm:hidden">
-              {location.label || 'Escolher cidade'}
+              {locationLabel(location) || 'Escolher cidade'}
             </span>
           </button>
           {!scope && (

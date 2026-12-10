@@ -11,3 +11,4 @@ export * from './seo';
 export * from './useCityProgramQuery';
 export * from './useTopWeekQuery';
 export * from './useCinemaProgramQuery';
+export * from './PrefetchProgram';

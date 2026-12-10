@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { movieHref, StatusTag, type Movie } from '@/entities/movie';
 import { useAppStore } from '@/shared/store';
 import { MovieMeta } from '@/features/movies';
-import { Icon, RemoteImage } from '@/shared/ui';
+import { HeroBackdrop, Icon } from '@/shared/ui';
 
 export function HomeHero({ list }: { list: Movie[] }) {
   const [index, setIndex] = useState(0);
@@ -64,26 +64,13 @@ export function HomeHero({ list }: { list: Movie[] }) {
       onFocus={() => setHovering(true)}
       onBlur={() => setHovering(false)}
     >
-      <div
-        className="absolute inset-0 -z-20 bg-cover bg-[center_28%] opacity-85"
-        style={{
-          background: `radial-gradient(circle at 75% 20%, ${film.colors?.[0] || '#294630'}, #06110a)`,
-        }}
-      >
-        {film.backdrop && (
-          <RemoteImage
-            key={film.backdrop}
-            src={film.backdrop}
-            alt=""
-            fill
-            sizes="100vw"
-            preload={current === 0}
-            fetchPriority={current === 0 ? 'high' : 'auto'}
-            draggable={false}
-            className="object-cover object-[center_28%] animate-fade-in"
-          />
-        )}
-      </div>
+      <HeroBackdrop
+        key={film.backdrop || film.id}
+        src={film.backdrop}
+        fallbackColor={film.colors?.[0]}
+        priority={current === 0}
+        animate
+      />
       <div
         className="absolute inset-0 -z-10"
         style={{

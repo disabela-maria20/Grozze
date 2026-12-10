@@ -46,7 +46,9 @@ export function MovieSection({
               {title}
             </h2>
             {note && (
-              <div className="text-[13px] text-muted mt-1.5">{note}</div>
+              <div className="text-[13px] font-medium text-muted mt-1.5">
+                {note}
+              </div>
             )}
           </div>
           {morePath && !loading && list.length > 7 && (

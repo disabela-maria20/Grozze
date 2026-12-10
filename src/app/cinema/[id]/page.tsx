@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { CatalogGate } from '@/entities/catalog';
 import { ClientOnly, JsonLd } from '@/shared/ui';
 import { CinemaPage } from '@/features/cinemas';
+import { PrefetchCinemaProgram } from '@/entities/movie';
 import {
   cinemaJsonLd,
   cinemaPageMetadata,
@@ -38,6 +39,8 @@ export default async function Page({
     <>
       {cinema && <JsonLd data={cinemaJsonLd(cinema, `/cinema/${id}`)} />}
       <ClientOnly>
+        {/* Sessions load alongside the catalog, not after it */}
+        <PrefetchCinemaProgram cinemaId={id} />
         <CatalogGate>
           <CinemaPage id={id} />
         </CatalogGate>

@@ -69,6 +69,35 @@
     outline: 2px solid var(--color-lime);
     outline-offset: 2px;
   }
+
+  /* Preflight makes headings inherit the body weight (400), so titles
+     without a weight class read as plain text. Visual standard: titles in
+     bold; a `font-*` class on the element still wins (utilities layer). */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-weight: 700;
+  }
+}
+
+/* Banner/backdrop behind the heroes (HeroBackdrop). The sharp image keeps
+   its own proportions and fades into a blurred copy of itself, so a
+   wide screen never stretches or over-zooms it. Desktop: image on the
+   right, fading to the left. Phones: image on top, fading down. */
+.hero-backdrop-image {
+  mask-image:
+    linear-gradient(to right, transparent, #000 28%),
+    linear-gradient(to top, transparent, #000 22%);
+  mask-composite: intersect;
+}
+@media (max-width: 639.98px) {
+  .hero-backdrop-image {
+    mask-image: linear-gradient(to bottom, #000 62%, transparent);
+    mask-composite: add;
+  }
 }
 
 html {

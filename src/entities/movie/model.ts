@@ -12,6 +12,13 @@ export const baseMovies = new Map<string, Movie>();
 const withSessions = new Set<string>();
 
 /**
+ * Movies added by `registerMovies` (a cinema's program). Kept apart so a
+ * catalog load that lands after them (the pages fetch both at once) adds
+ * them back instead of wiping them.
+ */
+const registeredMovies = new Map<string, Movie>();
+
+/**
  * Ids `/api/movies/coming-soon` lists (the coming-soon page). `null` when
  * that route failed: `upcoming` then falls back to the release dates.
  */
@@ -36,6 +43,7 @@ export function setMovies(movies: Movie[], comingSoon: Movie[] | null = null) {
   for (const m of comingSoon || []) {
     if (!baseMovies.has(m.id)) baseMovies.set(m.id, Object.freeze(m));
   }
+  registerMovies([...registeredMovies.values()]);
 }
 
 /**
@@ -44,6 +52,7 @@ export function setMovies(movies: Movie[], comingSoon: Movie[] | null = null) {
  */
 export function registerMovies(movies: Movie[]) {
   for (const m of movies) {
+    registeredMovies.set(m.id, m);
     if (!baseMovies.has(m.id)) baseMovies.set(m.id, Object.freeze(m));
     // In a cinema's program, so it has sessions
     withSessions.add(m.id);

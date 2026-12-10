@@ -2,21 +2,14 @@
 
 import Link from 'next/link';
 import { useMemo, useState, type ReactNode } from 'react';
-import {
-  allCinemas,
-  type Cinema,
-  cinema,
-  hasLocation,
-  inLocation,
-  LocationPicker,
-  locationOptions,
-  type PickedPlace,
-} from '@/entities/cinema';
+import { cinema, hasLocation, inLocation } from '@/entities/cinema';
 import { normalize } from '@/shared/lib/text';
+import { locationLabel } from '@/shared/lib/location';
 import type { LocationState } from '@/shared/lib/types';
 import { dateLabel, nowInSaoPaulo, validDate } from '@/shared/lib/date';
 import {
   defaultFilmState,
+  type FilterOption,
   filterGroupOptions,
   filterRows,
   movieDates,
@@ -279,6 +272,32 @@ function ProgramLists({
   );
 }
 
+/** From this many cinemas on, the cinema group gets a search field. */
+const CINEMA_SEARCH_FROM = 5;
+
+function FilterOptionButton({
+  option,
+  onClick,
+}: {
+  option: FilterOption;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      disabled={option.disabled}
+      aria-pressed={option.active}
+      onClick={onClick}
+      className={`flex items-center justify-between gap-2.5 w-full text-left min-h-[41px] bg-[#0c110d] border border-line rounded-[11px] mb-1.5 px-3 py-2.5 text-[13px] text-[#cbd5cd] disabled:opacity-45 disabled:cursor-not-allowed ${
+        option.active ? 'bg-lime! text-[#081004]! border-lime! font-bold!' : ''
+      }`}
+    >
+      <span className="min-w-0 break-words">{option.label}</span>
+      <small className="opacity-75 shrink-0">{option.count}</small>
+    </button>
+  );
+}
+
 function FilterGroup({
   rows: allRows,
   filter,
@@ -292,36 +311,74 @@ function FilterGroup({
   filterKey: 'tech' | 'lang' | 'cinema';
   label: string;
 }) {
+  const [query, setQuery] = useState('');
   const options = filterGroupOptions(allRows, filter, filterKey);
   if (!options) return null;
+
+  const searchable =
+    filterKey === 'cinema' && options.length - 1 >= CINEMA_SEARCH_FROM;
+  const term = normalize(query.trim());
+  // "Todos" and the picked cinema stay visible whatever is typed
+  const shown =
+    searchable && term
+      ? options.filter(
+          (option) =>
+            option.value === ALL_OPTION ||
+            option.active ||
+            normalize(option.label).includes(term)
+        )
+      : options;
+  const pick = (option: FilterOption) =>
+    // Clicking the selected option again clears the group
+    onChange(
+      filterKey,
+      filter[filterKey] === option.value ? ALL_OPTION : option.value
+    );
+
   return (
     <div className="mb-5.5">
       <h4 className="text-[11px] tracking-[0.1em] uppercase text-[#a7b3a9] m-0 mb-2">
         {label}
       </h4>
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          disabled={option.disabled}
-          aria-pressed={option.active}
-          // Clicking the selected option again clears the group
-          onClick={() =>
-            onChange(
-              filterKey,
-              filter[filterKey] === option.value ? ALL_OPTION : option.value
-            )
-          }
-          className={`flex items-center justify-between gap-2.5 w-full text-left min-h-[41px] bg-[#0c110d] border border-line rounded-[11px] mb-1.5 px-3 py-2.5 text-[13px] text-[#cbd5cd] disabled:opacity-45 disabled:cursor-not-allowed ${
-            option.active
-              ? 'bg-lime! text-[#081004]! border-lime! font-bold!'
-              : ''
-          }`}
-        >
-          <span>{option.label}</span>
-          <small className="opacity-75">{option.count}</small>
-        </button>
-      ))}
+      {searchable && (
+        <label className="relative block mb-2">
+          <span className="sr-only">Buscar cinema</span>
+          <Icon
+            name="search"
+            className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-faint pointer-events-none"
+          />
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Buscar cinema"
+            autoComplete="off"
+            className="w-full min-h-[41px] bg-[#080e0a] border border-line rounded-[11px] pl-9 pr-3 py-2 text-[13px] max-sm:text-base text-white outline-none focus:border-lime/60 transition-colors placeholder:text-faint"
+          />
+        </label>
+      )}
+      {/* Long cinema lists scroll inside the group, so the other groups
+          and "Limpar filtros" stay in reach */}
+      <div
+        className={
+          searchable
+            ? 'max-h-[300px] max-sm:max-h-[260px] overflow-y-auto overscroll-contain pr-1 -mr-1'
+            : ''
+        }
+      >
+        {shown.map((option) => (
+          <FilterOptionButton
+            key={option.value}
+            option={option}
+            onClick={() => pick(option)}
+          />
+        ))}
+        {shown.length === 1 && term && (
+          <p className="text-xs text-muted m-0 px-1 py-2">
+            Nenhum cinema encontrado.
+          </p>
+        )}
+      </div>
     </div>
   );
 }
@@ -375,7 +432,7 @@ function EmptyProgram({
 
   let hint = '';
   if (playsElsewhere) {
-    hint = 'Ele já tem sessões em outras cidades: escolha uma acima.';
+    hint = 'Ele já tem sessões em outras cidades: troque a cidade acima.';
   } else if (upcoming) {
     hint = 'As sessões costumam abrir alguns dias antes da estreia.';
   }
@@ -492,7 +549,7 @@ function FiltersSidebar({
 }) {
   return (
     <aside
-      className={`border-r border-line pr-5 sticky top-[168px] min-w-0 max-sm:border-0 max-sm:pr-0 max-sm:static max-sm:border max-sm:border-line max-sm:rounded-2xl max-sm:p-4 ${
+      className={`border-r border-line pr-5 sticky top-[168px] max-h-[calc(100svh-188px)] overflow-y-auto overscroll-contain min-w-0 max-sm:max-h-none max-sm:overflow-visible max-sm:border-0 max-sm:pr-0 max-sm:static max-sm:border max-sm:border-line max-sm:rounded-2xl max-sm:p-4 ${
         mobileOpen ? 'max-sm:block' : 'max-sm:hidden'
       }`}
     >
@@ -513,66 +570,25 @@ function FiltersSidebar({
 }
 
 /**
- * "Where to watch" state and city selects inside the program. Only places
- * where the movie has sessions are listed (plus the current city, so it
- * stays selected); picking a city switches the user's location.
+ * Where the sessions are from. The city is the one picked in the header
+ * (no state/city selects here); the button opens the same location dialog.
  */
-function ProgramLocation({
-  showtimes,
-  onPick,
-}: {
-  showtimes: Showtime[] | undefined;
-  onPick: () => void;
-}) {
+function ProgramLocation() {
   const location = useAppStore((s) => s.location);
-  const setLocationManual = useAppStore((s) => s.setLocationManual);
   const openDialog = useAppStore((s) => s.openDialog);
-  const [draft, setDraft] = useState<PickedPlace | null>(null);
-
-  const { uf: hereUf, city: hereCity } = location;
-  const options = useMemo(() => {
-    const theaters = new Map<string, Cinema>();
-    for (const row of showtimes ?? []) {
-      const theater = cinema(row.theater);
-      if (theater) theaters.set(theater.id, theater);
-    }
-    const here = allCinemas().find(
-      (c) => c.uf === hereUf && normalize(c.city) === normalize(hereCity)
-    );
-    if (here) theaters.set(here.id, here);
-    return locationOptions([...theaters.values()]);
-  }, [showtimes, hereUf, hereCity]);
-
-  const currentCity = options
-    .find((option) => option.uf === location.uf)
-    ?.cities.find((city) => normalize(city) === normalize(location.city));
-  const value = draft ?? {
-    uf: currentCity ? location.uf! : '',
-    city: currentCity ?? '',
-  };
+  const place =
+    location.mode === 'geolocation' ? 'Perto de você' : locationLabel(location);
 
   return (
-    <div className="mb-5">
-      {options.length > 0 && (
-        <LocationPicker
-          options={options}
-          value={value}
-          className="grid grid-cols-2 max-sm:grid-cols-1 gap-x-3 max-w-[560px]"
-          onChange={(place) => {
-            if (!place.city) {
-              setDraft(place);
-              return;
-            }
-            setDraft(null);
-            onPick();
-            setLocationManual(place);
-          }}
-        />
+    <div className="flex items-center gap-x-3 gap-y-1 flex-wrap mb-5 text-[13px]">
+      {place && (
+        <span className="inline-flex items-center gap-1.5 font-semibold text-[#dce3dc]">
+          <Icon name="pin" className="w-4 h-4 text-lime" />
+          {place}
+        </span>
       )}
       <TextLink onClick={() => openDialog('location')}>
-        {options.length
-          ? 'Usar minha localização ou outra cidade'
-          : 'Escolher cidade'}
+        {place ? 'Trocar cidade' : 'Escolher cidade'}
       </TextLink>
     </div>
   );
@@ -615,13 +631,14 @@ export function MovieProgram({
       cinema: ALL_OPTION,
     });
 
-  // A new city has other cinemas: start its filters over
-  const picker = (
-    <ProgramLocation
-      showtimes={showtimes.data}
-      onPick={() => setFilter(defaultFilmState())}
-    />
-  );
+  // A new city (picked in the header) has other cinemas: start its filters over
+  const locationKey = `${location.mode}|${location.uf}|${location.city}`;
+  const [filterLocation, setFilterLocation] = useState(locationKey);
+  if (filterLocation !== locationKey) {
+    setFilterLocation(locationKey);
+    setFilter(defaultFilmState());
+  }
+  const picker = <ProgramLocation />;
 
   // Nothing to book anywhere and no premiere to announce: hide the program
   if (
@@ -643,7 +660,7 @@ export function MovieProgram({
         <ProgramEyebrow />
         <h2 className="text-[32px] tracking-tight mb-2">Escolha sua sessão</h2>
         <p className="text-muted m-0 mb-4">
-          Escolha o estado e a cidade para ver as sessões.
+          Escolha sua cidade no topo da página para ver as sessões.
         </p>
         {showtimes.isPending ? (
           <FilmLoader label="Buscando sessões…" />

@@ -15,3 +15,4 @@ export * from './NotFound';
 export * from './TextLink';
 export * from './JsonLd';
 export * from './RemoteImage';
+export * from './HeroBackdrop';
