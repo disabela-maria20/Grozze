@@ -177,6 +177,19 @@ export function DialogShell({
           if (link?.getAttribute('href')?.startsWith('/')) onClose();
         }}
       >
+        {menu && (
+          // Stays in reach while the drawer scrolls
+          <div className="sticky top-0 z-10 flex justify-end pt-4 pb-1 bg-surface">
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Fechar menu"
+              className="close-btn bg-[#162019] text-white w-11 h-11 border border-line rounded-full grid place-items-center hover:border-lime/40 transition-colors"
+            >
+              <Icon name="close" className="w-5 h-5" />
+            </button>
+          </div>
+        )}
         {!menu && (
           <button
             type="button"
