@@ -1,5 +1,6 @@
 'use client';
 
+import { ViewTransition } from 'react';
 import { QueryProvider } from '@/shared/api';
 import { ClientOnly } from '@/shared/ui';
 import { Header } from './Header';
@@ -28,7 +29,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <ClientOnly>
         <Header />
       </ClientOnly>
-      <main id="app">{children}</main>
+      <main id="app">
+        {/* Page changes: the old page leaves and the new one arrives (see
+            `.page` in globals.css). Header and footer stay put. */}
+        <ViewTransition default="page">{children}</ViewTransition>
+      </main>
       <ClientOnly>
         <Footer />
         <BottomNav />

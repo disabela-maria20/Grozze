@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useMovieOverridesQuery } from '@/entities/movie';
 import { useCatalogQuery } from './useCatalogQuery';
 import { Button, FilmLoader } from '@/shared/ui';
@@ -28,7 +28,16 @@ export function CatalogGate({
   // wait for a refetch, so a down API never stalls every screen
   const overridesSettled =
     overrides.data !== undefined || overrides.errorUpdateCount > 0;
-  if (data && overridesSettled) return <>{children}</>;
+  const ready = !!data && overridesSettled;
+  // Ready on the first render (catalog cached): the page transition already
+  // animates it. Otherwise it fades in over the loader instead of popping in
+  const [readyAtMount] = useState(ready);
+  if (ready)
+    return (
+      <div className={readyAtMount ? undefined : 'animate-page-in'}>
+        {children}
+      </div>
+    );
   if (fallback && !error) return <>{fallback}</>;
 
   const placeholder = error ? (

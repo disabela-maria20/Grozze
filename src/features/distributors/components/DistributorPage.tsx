@@ -1,15 +1,17 @@
 'use client';
 
 import Link from 'next/link';
+import { useState } from 'react';
 import { allMovies, hasSessions, movieHref, StatusTag } from '@/entities/movie';
 import { DISTRIBUTORS } from '@/entities/distributor';
 import { useAppStore } from '@/shared/store';
 import { MovieMeta, MovieSection } from '@/features/movies';
 import { NewsSection, useNewsListQuery } from '@/features/news';
-import { NotFound, Icon, RemoteImage } from '@/shared/ui';
+import { NotFound, Icon, RemoteImage, TextLink } from '@/shared/ui';
 
 export function DistributorPage({ slug }: { slug: string }) {
   const content = useAppStore((s) => s.content);
+  const [expanded, setExpanded] = useState(false);
   // News is no longer distributor-scoped (the API doesn't model that): show the latest
   const latestNews = useNewsListQuery(1, 3).data?.items ?? [];
   const distributor = DISTRIBUTORS.find(
@@ -62,11 +64,25 @@ export function DistributorPage({ slug }: { slug: string }) {
                 {featuredMovie.t}
               </h1>
               <MovieMeta m={featuredMovie} />
-              <p className="text-[#cbd5cd] text-base leading-relaxed mb-4 max-w-[620px]">
-                {featuredMovie.syn}
-              </p>
+              {featuredMovie.syn && (
+                <div className="mb-4 max-w-[620px]">
+                  <p
+                    id="featured-synopsis"
+                    className={`text-[#cbd5cd] text-base max-sm:text-sm leading-relaxed mb-1.5 ${expanded ? '' : 'line-clamp-3'}`}
+                  >
+                    {featuredMovie.syn}
+                  </p>
+                  <TextLink
+                    onClick={() => setExpanded((open) => !open)}
+                    aria-expanded={expanded}
+                    aria-controls="featured-synopsis"
+                  >
+                    {expanded ? 'Ver menos' : 'Saiba mais'}
+                  </TextLink>
+                </div>
+              )}
               <Link
-                className="min-h-[46px] px-5 py-2.5 rounded-full bg-lime text-[#081004] font-extrabold inline-flex items-center gap-2 text-sm hover:bg-[#d5ff70] transition-colors"
+                className="min-h-[46px] px-5 py-2.5 rounded-full bg-lime text-[#081004] font-extrabold inline-flex items-center gap-2 text-sm hover:bg-[#d5ff70] press"
                 href={movieHref(featuredMovie.id, slug)}
               >
                 Ver filme <Icon name="arrow" className="w-4 h-4" />

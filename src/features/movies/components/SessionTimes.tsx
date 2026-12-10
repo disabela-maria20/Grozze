@@ -25,7 +25,7 @@ export function HourButtons({ rows }: { rows: Showtime[] }) {
         <button
           key={showtime.id}
           type="button"
-          className="min-w-[78px] h-[47px] inline-flex items-center justify-center border border-lime/25 rounded-xl bg-[#0c140d] text-white text-[15px] font-bold hover:bg-lime hover:text-[#081004] transition-colors"
+          className="min-w-[78px] h-[47px] inline-flex items-center justify-center border border-lime/25 rounded-xl bg-[#0c140d] text-white text-[15px] font-bold hover:bg-lime hover:text-[#081004] press"
           aria-label={`${showtime.time} · ${dateLabel(showtime.date)} · ${showtime.room} · ${showtime.tech} · ${showtime.lang}`}
           // Closing the session dialog brings focus back here (DialogShell)
           data-focus-key={`session:${showtime.id}`}
@@ -96,7 +96,7 @@ export function DateButton({
       onClick={onSelect}
       aria-pressed={selected}
       aria-label={dateLabel(date, true)}
-      className={`shrink-0 flex-none w-[100px] min-h-[74px] border border-line rounded-2xl bg-[#0b100d] text-app-text text-left px-3.5 py-3 ${
+      className={`press shrink-0 flex-none w-[100px] min-h-[74px] border border-line rounded-2xl bg-[#0b100d] text-app-text text-left px-3.5 py-3 ${
         selected ? 'bg-lime! text-[#081004]! border-lime!' : ''
       }`}
     >

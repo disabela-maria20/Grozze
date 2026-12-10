@@ -147,7 +147,7 @@ function FavoriteDiscovery() {
       <button
         type="button"
         onClick={() => openDialog('auth', { signup: false })}
-        className="min-h-11 text-[13px] px-3.5 py-2 rounded-full border border-lime/40 bg-bg/55 whitespace-nowrap hover:bg-lime hover:text-[#081004] transition-colors max-sm:col-span-2 max-sm:w-fit"
+        className="min-h-11 text-[13px] px-3.5 py-2 rounded-full border border-lime/40 bg-bg/55 whitespace-nowrap hover:bg-lime hover:text-[#081004] press max-sm:col-span-2 max-sm:w-fit"
       >
         Entrar ou criar conta <Icon name="arrow" className="w-4 h-4 inline" />
       </button>
@@ -288,7 +288,7 @@ function FilterOptionButton({
       disabled={option.disabled}
       aria-pressed={option.active}
       onClick={onClick}
-      className={`flex items-center justify-between gap-2.5 w-full text-left min-h-[41px] bg-[#0c110d] border border-line rounded-[11px] mb-1.5 px-3 py-2.5 text-[13px] text-[#cbd5cd] disabled:opacity-45 disabled:cursor-not-allowed ${
+      className={`press flex items-center justify-between gap-2.5 w-full text-left min-h-[41px] bg-[#0c110d] border border-line rounded-[11px] mb-1.5 px-3 py-2.5 text-[13px] text-[#cbd5cd] disabled:opacity-45 disabled:cursor-not-allowed ${
         option.active ? 'bg-lime! text-[#081004]! border-lime! font-bold!' : ''
       }`}
     >
@@ -550,7 +550,7 @@ function FiltersSidebar({
   return (
     <aside
       className={`border-r border-line pr-5 sticky top-[168px] max-h-[calc(100svh-188px)] overflow-y-auto overscroll-contain min-w-0 max-sm:max-h-none max-sm:overflow-visible max-sm:border-0 max-sm:pr-0 max-sm:static max-sm:border max-sm:border-line max-sm:rounded-2xl max-sm:p-4 ${
-        mobileOpen ? 'max-sm:block' : 'max-sm:hidden'
+        mobileOpen ? 'max-sm:block max-sm:animate-panel-in' : 'max-sm:hidden'
       }`}
     >
       <h3 className="text-base mb-4.5 max-sm:hidden">Filtrar sessões</h3>

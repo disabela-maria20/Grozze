@@ -184,7 +184,7 @@ export function DialogShell({
               type="button"
               onClick={onClose}
               aria-label="Fechar menu"
-              className="close-btn bg-[#162019] text-white w-11 h-11 border border-line rounded-full grid place-items-center hover:border-lime/40 transition-colors"
+              className="close-btn bg-[#162019] text-white w-11 h-11 border border-line rounded-full grid place-items-center hover:border-lime/40 press"
             >
               <Icon name="close" className="w-5 h-5" />
             </button>
@@ -195,7 +195,7 @@ export function DialogShell({
             type="button"
             onClick={onClose}
             aria-label="Fechar"
-            className="close-btn absolute right-4 top-4 bg-[#162019] text-white w-9 h-9 border border-line rounded-full grid place-items-center hover:border-lime/40 transition-colors"
+            className="close-btn absolute right-4 top-4 bg-[#162019] text-white w-9 h-9 border border-line rounded-full grid place-items-center hover:border-lime/40 press"
           >
             <Icon name="close" className="w-[18px] h-[18px]" />
           </button>

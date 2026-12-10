@@ -101,14 +101,14 @@ export function HomeHero({ list }: { list: Movie[] }) {
           </p>
           <div className="flex items-center gap-2.5 flex-wrap mt-5.5 max-sm:mt-4 max-sm:justify-center">
             <Link
-              className="min-h-[46px] max-sm:min-h-[43px] px-5 py-2.5 rounded-full bg-lime text-[#081004] font-extrabold inline-flex items-center gap-2 text-sm hover:bg-[#d5ff70] transition-colors"
+              className="min-h-[46px] max-sm:min-h-[43px] px-5 py-2.5 rounded-full bg-lime text-[#081004] font-extrabold inline-flex items-center gap-2 text-sm hover:bg-[#d5ff70] press"
               href={`${href}?focus=sessoes`}
             >
               <Icon name="ticket" /> Compre agora
             </Link>
             <button
               type="button"
-              className="min-h-[46px] max-sm:min-h-[43px] px-5 py-2.5 rounded-full border border-line bg-white/[0.035] inline-flex items-center gap-2 text-sm font-semibold hover:bg-lime-soft hover:border-lime/40 transition-colors"
+              className="min-h-[46px] max-sm:min-h-[43px] px-5 py-2.5 rounded-full border border-line bg-white/[0.035] inline-flex items-center gap-2 text-sm font-semibold hover:bg-lime-soft hover:border-lime/40 press"
               onClick={() => openDialog('trailer', { movieId: film.id })}
             >
               <Icon name="play" /> Trailer

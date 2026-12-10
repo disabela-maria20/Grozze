@@ -101,7 +101,7 @@ export function MovieHero({ m, path }: { m: Movie; path: string }) {
               {expanded ? 'Ver menos' : 'Saiba mais'}
             </TextLink>
             {expanded && (
-              <dl className="grid grid-cols-2 max-sm:grid-cols-1 gap-5.5 max-sm:gap-2.5 mt-4.5 max-sm:text-center">
+              <dl className="animate-panel-in grid grid-cols-2 max-sm:grid-cols-1 gap-5.5 max-sm:gap-2.5 mt-4.5 max-sm:text-center">
                 {m.director && (
                   <HeroDetail term="Direção">{m.director}</HeroDetail>
                 )}
@@ -120,7 +120,7 @@ export function MovieHero({ m, path }: { m: Movie; path: string }) {
           <div className="flex items-center gap-2.5 flex-wrap mt-4.5 max-sm:justify-center">
             {hasSessions(m.id) && (
               <a
-                className="min-h-[46px] px-5 py-2.5 rounded-full bg-lime text-[#081004] font-extrabold inline-flex items-center gap-2 text-sm hover:bg-[#d5ff70] transition-colors"
+                className="min-h-[46px] px-5 py-2.5 rounded-full bg-lime text-[#081004] font-extrabold inline-flex items-center gap-2 text-sm hover:bg-[#d5ff70] press"
                 href="#sessoes"
               >
                 <Icon name="ticket" /> Sessões
@@ -128,7 +128,7 @@ export function MovieHero({ m, path }: { m: Movie; path: string }) {
             )}
             <button
               type="button"
-              className="min-h-[46px] px-5 py-2.5 rounded-full border border-line bg-white/[0.035] inline-flex items-center gap-2 text-sm font-semibold hover:bg-lime-soft hover:border-lime/40 transition-colors"
+              className="min-h-[46px] px-5 py-2.5 rounded-full border border-line bg-white/[0.035] inline-flex items-center gap-2 text-sm font-semibold hover:bg-lime-soft hover:border-lime/40 press"
               onClick={() => openDialog('trailer', { movieId: m.id })}
             >
               <Icon name="play" /> Trailer

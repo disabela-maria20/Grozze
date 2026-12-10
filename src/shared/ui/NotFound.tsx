@@ -10,7 +10,7 @@ export function NotFound() {
         </h1>
         <p>Este conteúdo não está disponível neste endereço.</p>
         <Link
-          className="min-h-[46px] px-5 py-2.5 rounded-full border border-line bg-white/[0.035] inline-flex items-center justify-center gap-2 text-sm font-semibold hover:bg-lime-soft hover:border-lime/40 transition-colors"
+          className="min-h-[46px] px-5 py-2.5 rounded-full border border-line bg-white/[0.035] inline-flex items-center justify-center gap-2 text-sm font-semibold hover:bg-lime-soft hover:border-lime/40 press"
           href="/"
         >
           Voltar ao início

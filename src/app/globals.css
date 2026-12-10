@@ -255,6 +255,77 @@ html:has(body.has-overlay) {
   animation: fade-up 0.5s var(--ease-out) both;
 }
 
+/* Press feedback on buttons: a slight shrink while held, so a tap feels
+   heard. Uses the `scale` property (not `transform`), so it never fights
+   the element's own translate/rotate classes. Replaces
+   `transition-colors` on the elements that use it. */
+@utility press {
+  transition-property: color, background-color, border-color, scale;
+  transition-duration: 160ms;
+  transition-timing-function: var(--ease-out);
+  @media (prefers-reduced-motion: no-preference) {
+    &:active:not(:disabled, [aria-disabled='true']) {
+      scale: 0.97;
+    }
+  }
+}
+
+/* A page's content appearing once the catalog has loaded: a short fade
+   instead of popping in over the loader. Opacity only: a transform here
+   would turn the page into the containing block of fixed elements. */
+@keyframes page-in {
+  from {
+    opacity: 0;
+  }
+}
+.animate-page-in {
+  animation: page-in 0.24s var(--ease-out);
+}
+
+/* Page changes (React <ViewTransition default="page"> in AppShell): the
+   old page leaves fast so it never competes with the new one, which
+   arrives a little slower, rising a few pixels. Both settle with
+   --ease-out. The header and footer aren't part of it and stay still. */
+@keyframes page-leave {
+  to {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@keyframes page-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+::view-transition-old(.page) {
+  animation: page-leave 0.15s var(--ease-out) both;
+}
+::view-transition-new(.page) {
+  animation: page-arrive 0.24s var(--ease-out) both;
+}
+/* Reduced motion: a plain, quick crossfade, without movement */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(.page) {
+    animation: overlay-out 0.15s var(--ease-out) both;
+  }
+  ::view-transition-new(.page) {
+    animation: overlay-in 0.15s var(--ease-out) both;
+  }
+}
+
+/* Panels opened in place (filters on phones, movie details): drop in a
+   few pixels while fading, short enough to never slow the click down */
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@utility animate-panel-in {
+  animation: panel-in 0.2s var(--ease-out);
+}
+
 /* Skeleton placeholders: a soft light sweeping across */
 @keyframes skeleton-sweep {
   to {

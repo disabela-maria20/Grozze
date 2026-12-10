@@ -115,7 +115,7 @@ export function Header() {
             type="button"
             onClick={() => openDialog('location')}
             aria-label="Definir localização"
-            className="tool min-w-11 h-11 border border-line bg-[#080d0a]/45 rounded-full inline-flex items-center justify-center px-3.5 gap-2 text-[13px] hover:border-lime/40 transition-colors max-sm:w-11 max-sm:border-transparent max-sm:px-0"
+            className="tool min-w-11 h-11 border border-line bg-[#080d0a]/45 rounded-full inline-flex items-center justify-center px-3.5 gap-2 text-[13px] hover:border-lime/40 press max-sm:w-11 max-sm:border-transparent max-sm:px-0"
           >
             <span className="w-2 h-2 rounded-full bg-lime shadow-[0_0_0_4px_var(--color-lime-soft)] max-sm:hidden" />
             <Icon name="pin" className="max-sm:w-5 max-sm:h-5" />
@@ -128,7 +128,7 @@ export function Header() {
               type="button"
               onClick={() => openDialog('search')}
               aria-label="Buscar"
-              className="tool min-w-11 h-11 border border-line bg-[#080d0a]/45 rounded-full inline-flex items-center justify-center hover:border-lime/40 transition-colors max-sm:hidden"
+              className="tool min-w-11 h-11 border border-line bg-[#080d0a]/45 rounded-full inline-flex items-center justify-center hover:border-lime/40 press max-sm:hidden"
             >
               <Icon name="search" />
             </button>
@@ -137,7 +137,7 @@ export function Header() {
             type="button"
             onClick={accountAction}
             aria-label={logged ? `Abrir conta de ${profile!.name}` : 'Entrar'}
-            className="tool h-11 border border-line bg-[#080d0a]/45 rounded-full inline-flex items-center px-3.5 gap-2 text-[13px] hover:border-lime/40 transition-colors max-sm:w-11 max-sm:justify-center max-sm:px-0 max-sm:border-0 max-sm:bg-transparent"
+            className="tool h-11 border border-line bg-[#080d0a]/45 rounded-full inline-flex items-center px-3.5 gap-2 text-[13px] hover:border-lime/40 press max-sm:w-11 max-sm:justify-center max-sm:px-0 max-sm:border-0 max-sm:bg-transparent"
           >
             <Avatar />
             <span className="max-[1160px]:hidden max-sm:hidden">
@@ -150,7 +150,7 @@ export function Header() {
               onClick={() => openDialog('menu')}
               aria-label="Abrir menu"
               aria-expanded="false"
-              className="tool min-w-11 h-11 border border-line bg-[#080d0a]/45 rounded-full hidden max-md:inline-flex items-center justify-center hover:border-lime/40 transition-colors"
+              className="tool min-w-11 h-11 border border-line bg-[#080d0a]/45 rounded-full hidden max-md:inline-flex items-center justify-center hover:border-lime/40 press"
             >
               <Icon name="menu" />
             </button>

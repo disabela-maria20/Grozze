@@ -276,7 +276,7 @@ export function CalendarApp() {
             <button
               type="button"
               onClick={goToThisWeek}
-              className="min-h-11 px-4 rounded-full border border-lime/40 text-lime text-sm font-bold inline-flex items-center gap-2 hover:bg-lime-soft transition-colors max-sm:flex-1 max-sm:justify-center"
+              className="min-h-11 px-4 rounded-full border border-lime/40 text-lime text-sm font-bold inline-flex items-center gap-2 hover:bg-lime-soft press max-sm:flex-1 max-sm:justify-center"
             >
               <Icon name="clock" className="w-4 h-4" /> Semana atual
             </button>
@@ -284,7 +284,7 @@ export function CalendarApp() {
               type="button"
               onClick={exportCsv}
               disabled={!total}
-              className="min-h-11 px-4 rounded-full border border-line text-sm font-bold inline-flex items-center gap-2 hover:border-lime/50 transition-colors disabled:opacity-40 max-sm:flex-1 max-sm:justify-center"
+              className="min-h-11 px-4 rounded-full border border-line text-sm font-bold inline-flex items-center gap-2 hover:border-lime/50 press disabled:opacity-40 max-sm:flex-1 max-sm:justify-center"
             >
               Exportar planilha
             </button>
