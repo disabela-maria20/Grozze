@@ -158,3 +158,12 @@ export function genres(): string[] {
     )
   ).sort((a, b) => a.localeCompare(b, 'pt-BR'));
 }
+
+/**
+ * The movie's banner for a hero background, or '' when it has none.
+ * `backdrop` falls back to the poster (sharing cards need an image); a
+ * portrait poster stretched across a hero looks wrong, so it's left out.
+ */
+export function heroBanner(m: Movie): string {
+  return m.backdrop && m.backdrop !== m.poster ? m.backdrop : '';
+}

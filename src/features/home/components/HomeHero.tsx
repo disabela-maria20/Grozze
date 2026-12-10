@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { movieHref, StatusTag, type Movie } from '@/entities/movie';
+import { heroBanner, movieHref, StatusTag, type Movie } from '@/entities/movie';
 import { useAppStore } from '@/shared/store';
 import { MovieMeta } from '@/features/movies';
 import { HeroBackdrop, Icon } from '@/shared/ui';
@@ -65,8 +65,8 @@ export function HomeHero({ list }: { list: Movie[] }) {
       onBlur={() => setHovering(false)}
     >
       <HeroBackdrop
-        key={film.backdrop || film.id}
-        src={film.backdrop}
+        key={film.id}
+        src={heroBanner(film)}
         fallbackColor={film.colors?.[0]}
         priority={current === 0}
         animate

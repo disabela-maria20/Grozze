@@ -1,4 +1,10 @@
-import { type Movie, allMovies, movie, status } from '@/entities/movie';
+import {
+  type Movie,
+  allMovies,
+  heroBanner,
+  movie,
+  status,
+} from '@/entities/movie';
 import { addDays, nowInSaoPaulo, validDate } from '@/shared/lib/date';
 import type { ContentState } from '@/shared/lib/types';
 
@@ -167,11 +173,12 @@ export function homeSections(
     MIN_MOVIES
   );
 
-  // The carousel shows backdrops, so it prefers movies that have one
+  // The carousel shows banners, so it prefers movies that have one (not
+  // just the poster, which `backdrop` falls back to)
   const heroPool = top10.length ? top10 : inTheaters;
   const hero = [
-    ...heroPool.filter((m) => m.backdrop),
-    ...heroPool.filter((m) => !m.backdrop),
+    ...heroPool.filter((m) => heroBanner(m)),
+    ...heroPool.filter((m) => !heroBanner(m)),
   ].slice(0, LIMITS.hero);
 
   return { nearby, presale, top10, top10Ranked, lastChance, comingSoon, hero };

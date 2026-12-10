@@ -2,7 +2,13 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { dateLabel } from '@/shared/lib/date';
-import { hasSessions, status, type Movie, statusLabel } from '@/entities/movie';
+import {
+  hasSessions,
+  heroBanner,
+  status,
+  type Movie,
+  statusLabel,
+} from '@/entities/movie';
 import { useAppStore } from '@/shared/store';
 import { MovieMeta } from './MovieMeta';
 import { Icon, TextLink } from '@/shared/ui';
@@ -45,7 +51,11 @@ export function MovieHero({ m, path }: { m: Movie; path: string }) {
       className="hero movie-hero relative isolate bg-[#09110d] overflow-hidden"
       data-movie={m.id}
     >
-      <HeroBackdrop src={m.backdrop} fallbackColor={m.colors?.[0]} priority />
+      <HeroBackdrop
+        src={heroBanner(m)}
+        fallbackColor={m.colors?.[0]}
+        priority
+      />
       <div
         className="absolute inset-0 -z-10"
         style={{
